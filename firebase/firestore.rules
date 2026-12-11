@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// MEMORY MART
+// users/{uid}                         本人の表示名
+// users/{uid}/memories/{memoryId}     本人の記憶（非公開）
+// 未認証、および他人の uid は拒否する。一致しないパスも拒否する。
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isUuid(value) {
+      return value.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+    }
+
+    function textBetween(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    // 無い、null、または上限以内の文字列。空文字も許す。
+    function optionalText(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function absentOrNull(data, field) {
+      return !(field in data) || data[field] == null;
+    }
+
+    function motifMatches(category, markId) {
+      return (category == 'DRINK' && markId in ['ORANGE', 'UMBRELLA', 'CRESCENT_STAR', 'SNOWFLAKE', 'FIREWORK'])
+        || (category == 'SNACK' && markId in ['TOAST', 'BICYCLE', 'BUNTING', 'TV', 'BELL'])
+        || (category == 'CAN' && markId in ['SPEECH_BUBBLE_EMPTY', 'POT', 'KEY', 'MEDAL', 'WATCH'])
+        || (category == 'DELIVERY' && markId in ['HOURGLASS', 'ENVELOPE', 'SPROUT', 'HEART', 'CAPSULE']);
+    }
+
+    function validKeyword(value) {
+      return value is string && value.size() > 0 && value.size() <= 10;
+    }
+
+    function validKeywords(words) {
+      return words is list
+        && words.size() <= 4
+        && (words.size() < 1 || validKeyword(words[0]))
+        && (words.size() < 2 || validKeyword(words[1]))
+        && (words.size() < 3 || validKeyword(words[2]))
+        && (words.size() < 4 || validKeyword(words[3]));
+    }
+
+    function validPhoto(photo, uid, memoryId) {
+      return photo.keys().hasOnly(['key', 'caption'])
+        && photo.key is string
+        && (
+          photo.key == 'users/' + uid + '/memories/' + memoryId + '/photo_1.jpg'
+          || photo.key == 'users/' + uid + '/memories/' + memoryId + '/photo_2.jpg'
+          || photo.key == 'users/' + uid + '/memories/' + memoryId + '/photo_3.jpg'
+        )
+        && (!('caption' in photo) || photo.caption == null || textBetween(photo.caption, 0, 20));
+    }
+
+    function validPhotos(photos, uid, memoryId) {
+      return photos is list
+        && photos.size() <= 3
+        && (photos.size() < 1 || validPhoto(photos[0], uid, memoryId))
+        && (photos.size() < 2 || validPhoto(photos[1], uid, memoryId))
+        && (photos.size() < 3 || validPhoto(photos[2], uid, memoryId))
+        && (photos.size() < 2 || photos[0].key != photos[1].key)
+        && (photos.size() < 3 || (photos[0].key != photos[2].key && photos[1].key != photos[2].key));
+    }
+
+    function validAudio(audio, uid, memoryId) {
+      return audio == null
+        || (
+          audio.keys().hasOnly(['key', 'durationSec'])
+          && audio.key == 'users/' + uid + '/memories/' + memoryId + '/audio.m4a'
+          && audio.durationSec is int
+          && audio.durationSec >= 0
+          && audio.durationSec <= 60
+        );
+    }
+
+    function validDelivery(data) {
+      return data.category == 'DELIVERY'
+        ? (textBetween(data.deliveryTo, 1, 20) && data.handedOver is bool)
+        : (absentOrNull(data, 'deliveryTo') && absentOrNull(data, 'handedOver'));
+    }
+
+    function userShape(data) {
+      return data.keys().hasOnly(['displayName', 'createdAt'])
+        && textBetween(data.displayName, 0, 12)
+        && data.createdAt is timestamp;
+    }
+
+    function memoryShape(data, uid, memoryId) {
+      return isUuid(memoryId)
+        && data.keys().hasOnly([
+          'ownerUid', 'category', 'markId', 'title', 'summary', 'background',
+          'recordedYear', 'recordedMonth', 'place', 'companions', 'feeling',
+          'keywords', 'deliveryTo', 'handedOver', 'photos', 'audio',
+          'status', 'recordNo', 'visibility', 'createdAt', 'updatedAt', 'schemaVersion'
+        ])
+        && data.keys().hasAll([
+          'ownerUid', 'category', 'markId', 'title', 'summary',
+          'recordedYear', 'recordedMonth', 'keywords', 'photos', 'audio',
+          'status', 'recordNo', 'visibility', 'createdAt', 'updatedAt', 'schemaVersion'
+        ])
+        && data.ownerUid == uid
+        && data.category in ['DRINK', 'SNACK', 'CAN', 'DELIVERY']
+        && data.markId is string
+        && motifMatches(data.category, data.markId)
+        && textBetween(data.title, 1, 20)
+        && textBetween(data.summary, 1, 200)
+        && optionalText(data, 'background', 140)
+        && data.recordedYear is int
+        && data.recordedYear >= request.time.year() - 80
+        && data.recordedYear <= request.time.year() + 1
+        && data.recordedMonth is int
+        && data.recordedMonth >= 1
+        && data.recordedMonth <= 12
+        && optionalText(data, 'place', 20)
+        && optionalText(data, 'companions', 20)
+        && optionalText(data, 'feeling', 10)
+        && validKeywords(data.keywords)
+        && validDelivery(data)
+        && validPhotos(data.photos, uid, memoryId)
+        && validAudio(data.audio, uid, memoryId)
+        && data.status in ['ready', 'uploading', 'failed']
+        && data.recordNo is string
+        && data.recordNo.matches('^MM-' + string(data.recordedYear) + '-U[A-Z0-9]{5}$')
+        && data.visibility == 'private'
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time
+        && data.schemaVersion == 1;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && userShape(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && userShape(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+
+    match /users/{uid}/memories/{memoryId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && memoryShape(request.resource.data, uid, memoryId)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && memoryShape(request.resource.data, uid, memoryId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if isOwner(uid);
+    }
+  }
+}
