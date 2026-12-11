@@ -28,9 +28,9 @@ internal fun NavGraphBuilder.marketProfileDestinations(
         composable(route) {
             val feed by posts.feed.collectAsStateWithLifecycle()
             val own = route == Routes.MyPosts
-            val items = remember(feed.posts, feed.likedIds, feed.me.id) {
-                if (own) feed.posts.filter { it.seller.id == feed.me.id }
-                else feed.posts.filter { it.id in feed.likedIds }
+            val items = remember(feed.posts, feed.searchedPosts, feed.likedIds, own) {
+                if (own) feed.posts.filter { it.remote?.isMine == true }
+                else (feed.posts + feed.searchedPosts.values).distinctBy { it.id }.filter { it.id in feed.likedIds }
             }
             MarketCollectionScreen(
                 title = stringResource(if (own) R.string.market_profile_posts else R.string.market_profile_likes),

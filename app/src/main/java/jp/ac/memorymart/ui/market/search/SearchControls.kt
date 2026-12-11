@@ -21,8 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,9 +37,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.model.MemoryCategory
+import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.domain.SearchFilter
 import jp.ac.memorymart.domain.SearchSort
-import jp.ac.memorymart.domain.SellerKind
 import jp.ac.memorymart.ui.market.MarketGlyph
 import jp.ac.memorymart.ui.market.MarketIcon
 import jp.ac.memorymart.ui.market.MarketStyle
@@ -97,16 +95,7 @@ internal fun SearchConditions(filter: SearchFilter, onChange: (SearchFilter) -> 
                 onChange(filter.copy(categories = filter.categories - category))
             }
         }
-        if (filter.excludeSoldOut) {
-            ConditionChip(stringResource(R.string.search_exclude_sold_out)) {
-                onChange(filter.copy(excludeSoldOut = false))
-            }
-        }
-        if (filter.sellerKind != SellerKind.ALL) {
-            ConditionChip(stringResource(filter.sellerKind.labelRes())) {
-                onChange(filter.copy(sellerKind = SellerKind.ALL))
-            }
-        }
+
     }
 }
 
@@ -134,7 +123,7 @@ private fun SortOptions(sort: SearchSort, onSelect: (SearchSort) -> Unit) {
             .padding(horizontal = MarketStyle.horizontalPadding, vertical = 8.dp),
     ) {
         Text(stringResource(R.string.search_sort), style = MaterialTheme.typography.titleMedium)
-        SearchSort.entries.forEach { option ->
+        listOf(SearchSort.NEWEST, SearchSort.OLDEST_MEMORY).forEach { option ->
             val selected = option == sort
             Row(
                 Modifier.fillMaxWidth().heightIn(min = MarketStyle.minTouchTarget)
@@ -162,7 +151,7 @@ internal fun SearchFilterSheet(
     SearchSheet(onDismiss) {
         FilterOptions(
             draft = draft,
-            count = state.countFor(draft),
+            count = state.countFor(draft).takeIf { state.query.isBlank() && state.status == PostLoadStatus.Ready },
             onChange = { draft = it },
             onApply = { onApply(draft) },
             onDismiss = onDismiss,
@@ -188,7 +177,7 @@ private fun SearchSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 @Composable
 private fun FilterOptions(
     draft: SearchFilter,
-    count: Int,
+    count: Int?,
     onChange: (SearchFilter) -> Unit,
     onApply: () -> Unit,
     onDismiss: () -> Unit,
@@ -235,48 +224,17 @@ private fun FilterOptions(
                     }
                 }
             }
-            Column(Modifier.selectableGroup()) {
-                Text(stringResource(R.string.search_status), style = MaterialTheme.typography.titleMedium)
-                RadioOption(stringResource(R.string.market_category_all), !draft.excludeSoldOut) {
-                    onChange(draft.copy(excludeSoldOut = false))
-                }
-                RadioOption(stringResource(R.string.search_exclude_sold_out), draft.excludeSoldOut) {
-                    onChange(draft.copy(excludeSoldOut = true))
-                }
-            }
-            Column(Modifier.selectableGroup()) {
-                Text(stringResource(R.string.search_seller), style = MaterialTheme.typography.titleMedium)
-                SellerKind.entries.forEach { option ->
-                    RadioOption(stringResource(option.labelRes()), option == draft.sellerKind) {
-                        onChange(draft.copy(sellerKind = option))
-                    }
-                }
-            }
+
         }
         Button(
             onClick = onApply,
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
                 .heightIn(min = MarketStyle.minTouchTarget),
         ) {
-            Text(stringResource(R.string.search_view_count, count))
+            val label = if (count == null) stringResource(R.string.api_search_apply)
+                else stringResource(R.string.search_view_count, count)
+            Text(label)
         }
-    }
-}
-
-@Composable
-private fun RadioOption(label: String, checked: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = MarketStyle.minTouchTarget)
-            .selectable(selected = checked, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RadioButton(
-            selected = checked, onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onSurface),
-        )
-        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -284,12 +242,6 @@ private fun SearchSort.labelRes(): Int = when (this) {
     SearchSort.NEWEST -> R.string.search_newest
     SearchSort.MOST_LIKED -> R.string.search_most_liked
     SearchSort.OLDEST_MEMORY -> R.string.search_oldest
-}
-
-private fun SellerKind.labelRes(): Int = when (this) {
-    SellerKind.ALL -> R.string.market_category_all
-    SellerKind.OFFICIAL -> R.string.search_official
-    SellerKind.USERS -> R.string.search_users
 }
 
 @Preview(showBackground = true, widthDp = 360)

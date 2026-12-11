@@ -18,8 +18,14 @@ internal interface NotificationRepository {
     fun markAllRead(scope: NotificationScope)
 }
 
-internal class InMemoryNotificationRepository(nowMillis: Long, seedMyPosts: Boolean) : NotificationRepository {
-    private val state = MutableStateFlow(SampleNotifications.create(nowMillis, seedMyPosts))
+internal class InMemoryNotificationRepository(
+    nowMillis: Long,
+    seedMyPosts: Boolean,
+    showSampleNotices: Boolean = true,
+) : NotificationRepository {
+    private val state = MutableStateFlow(SampleNotifications.create(nowMillis, seedMyPosts).filter {
+        showSampleNotices || it.kind in NotificationScope.OFFICIAL.kinds
+    })
 
     override fun observeForMe() = observe(NotificationScope.FOR_ME)
     override fun observeOfficial() = observe(NotificationScope.OFFICIAL)

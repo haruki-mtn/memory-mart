@@ -48,7 +48,8 @@ internal object ListingReceiptFormatter {
         val date = formatDate(year, posted.monthValue, posted.dayOfMonth)
         val time = String.format(Locale.US, "%02d:%02d", posted.hour, posted.minute)
         val body = listOf(memory.title, memory.summary).filter(String::isNotBlank).joinToString("\n")
-        val photoCount = memory.photos.size + if (post.thumbnail != null) 1 else 0
+        val photoCount = if (post.remote?.hasPhoto == true) 1
+            else memory.photos.size + if (post.thumbnail != null) 1 else 0
         val fields = buildList {
             add(ListingReceiptField(text.numberLabel, memory.recordNo))
             add(ListingReceiptField(text.dateLabel, "$date $time"))

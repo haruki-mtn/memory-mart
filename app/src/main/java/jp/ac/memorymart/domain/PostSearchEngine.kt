@@ -2,6 +2,7 @@ package jp.ac.memorymart.domain
 
 import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.model.MemoryCategory
+import jp.ac.memorymart.data.model.shelf
 
 internal enum class SellerKind { ALL, OFFICIAL, USERS }
 
@@ -18,7 +19,7 @@ internal data class SearchFilter(
 
     fun matches(post: MarketPost): Boolean {
         if (post.isSoldOut && (excludeSoldOut || categories.isNotEmpty())) return false
-        if (categories.isNotEmpty() && post.memory.category !in categories) return false
+        if (categories.isNotEmpty() && post.shelf !in categories) return false
         return when (sellerKind) {
             SellerKind.ALL -> true
             SellerKind.OFFICIAL -> post.seller.isOfficial
@@ -47,15 +48,24 @@ internal class PostSearchEngine(
             compareByDescending<MarketPost> { it.likeCount }.then(newest),
         )
         SearchSort.OLDEST_MEMORY -> posts.sortedWith(
-            compareBy<MarketPost> { it.isSoldOut }.thenBy { recordedMonth(it.memory.recordedAt) }
+            compareBy<MarketPost> { it.isSoldOut }.thenBy {
+                if (it.remote == null) recordedMonth(it.memory.recordedAt)
+                else it.remote.recordedYear?.times(12) ?: Int.MAX_VALUE
+            }
                 .then(newest),
         )
     }
 
-    fun suggestions(posts: List<MarketPost>, query: String): List<String> {
+    fun titleSuggestions(posts: List<MarketPost>, query: String): List<String> =
+        suggestions(posts.asSequence().map { it.memory.title }, query)
+
+    fun suggestions(posts: List<MarketPost>, query: String): List<String> =
+        suggestions(posts.asSequence().flatMap(::suggestionFields) + categoryNames.values.asSequence(), query)
+
+    private fun suggestions(candidates: Sequence<String>, query: String): List<String> {
         val term = SearchQueryNormalizer.normalize(query)
         if (term.isEmpty()) return emptyList()
-        return (posts.asSequence().flatMap(::suggestionFields) + categoryNames.values.asSequence())
+        return candidates
             .map { it to SearchQueryNormalizer.normalize(it) }
             .filter { (_, normalized) -> term in normalized }
             .distinctBy { it.second }

@@ -17,7 +17,14 @@ data class PostFeed(
     internal val commentsByPost: Map<String, List<Comment>> = emptyMap(),
     internal val recordsByPost: Map<String, UserMemory> = emptyMap(),
     internal val me: Seller = SamplePosts.currentSeller,
+    val status: PostLoadStatus = PostLoadStatus.Ready,
+    val refreshError: PostLoadStatus? = null,
+    val sessionRevision: Long = 0,
+    internal val searchedPosts: Map<String, MarketPost> = emptyMap(),
+    internal val mutationVersion: Long = 0,
 )
+
+enum class PostLoadStatus { Loading, Ready, Failed, Unauthorized, Unconfigured }
 
 interface PostRepository {
     val currentSeller: Seller

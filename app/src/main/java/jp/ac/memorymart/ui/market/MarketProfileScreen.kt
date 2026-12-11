@@ -37,7 +37,6 @@ internal fun MarketProfileScreen(
     seller: Seller,
     status: String,
     postCount: Int,
-    receivedLikes: Int,
     likedCount: Int,
     onOpenSeller: () -> Unit,
     onLogin: (() -> Unit)?,
@@ -46,6 +45,7 @@ internal fun MarketProfileScreen(
     onAccount: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onSignUp: (() -> Unit)? = null,
 ) {
     Column(modifier) {
         MarketTabHeading(stringResource(R.string.market_profile))
@@ -57,8 +57,9 @@ internal fun MarketProfileScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ProfileCard(seller, status, postCount, receivedLikes, onOpenSeller)
-            if (onLogin != null) MartButton(stringResource(R.string.auth_link_signed_out), onLogin)
+            ProfileCard(seller, status, postCount, onOpenSeller)
+            if (onLogin != null) MartButton(stringResource(R.string.auth_tab_sign_in), onLogin)
+            if (onSignUp != null) MartButton(stringResource(R.string.auth_tab_sign_up), onSignUp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProfileTile(stringResource(R.string.market_profile_posts), postCount, onPosts, Modifier.weight(1f))
                 ProfileTile(stringResource(R.string.market_profile_likes), likedCount, onLikes, Modifier.weight(1f))
@@ -86,7 +87,7 @@ internal fun MarketTabHeading(title: String, action: @Composable () -> Unit = {}
 }
 
 @Composable
-private fun ProfileCard(seller: Seller, status: String, postCount: Int, receivedLikes: Int, onOpen: () -> Unit) {
+private fun ProfileCard(seller: Seller, status: String, postCount: Int, onOpen: () -> Unit) {
     val description = stringResource(R.string.market_open_seller, seller.displayName)
     Surface(
         onClick = onOpen,
@@ -104,7 +105,7 @@ private fun ProfileCard(seller: Seller, status: String, postCount: Int, received
                 MarketSellerName(seller)
                 Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    stringResource(R.string.market_profile_stats, postCount, receivedLikes),
+                    stringResource(R.string.market_profile_stats, postCount),
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -142,7 +143,7 @@ private fun ProfileRow(title: String, onOpen: () -> Unit) {
 private fun MarketProfilePreview() {
     MemoryMartTheme {
         MarketProfileScreen(
-            SamplePosts.currentSeller, stringResource(R.string.market_profile_guest), 2, 12, 1,
+            SamplePosts.currentSeller, stringResource(R.string.market_profile_guest), 2, 1,
             {}, {}, {}, {}, {}, {},
         )
     }

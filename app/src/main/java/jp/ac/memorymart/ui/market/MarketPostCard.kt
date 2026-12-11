@@ -21,6 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,16 +69,19 @@ internal fun MarketPostCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(MarketStyle.artCorner)
+    val remotePhoto = post.remote?.hasPhoto == true
+    var visible by remember(post.id, post.remote?.sessionRevision) { mutableStateOf(false) }
+    val visibility = if (remotePhoto) Modifier.onVisibilityChanged(minFractionVisible = 0f) { visible = it } else Modifier
     Column(
         modifier = modifier.fillMaxWidth().clip(shape).clickable(role = Role.Button, onClick = onOpen),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)
-                .background(colors.secondary.copy(alpha = MarketStyle.artTint)),
+                .background(colors.secondary.copy(alpha = MarketStyle.artTint)).then(visibility),
             contentAlignment = Alignment.Center,
         ) {
-            MarketCardArtwork(post)
+            if (!remotePhoto || visible) MarketCardArtwork(post) else MarketPostIllustration(post)
             if (post.isSoldOut) SoldOutRibbon(Modifier.align(Alignment.TopStart))
             Text(
                 text = stringResource(R.string.price_zero),
@@ -113,12 +121,23 @@ internal fun MarketPostCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            if (post.postedAtMillis != Long.MIN_VALUE) Text(
                 text = stringResource(R.string.market_post_age, ageLabel(age)),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
             )
+        }
+        val categoryName = post.remote?.categoryName
+        if (post.remote?.isPrivate == true) {
+            Text(
+                stringResource(R.string.post_private),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        if (post.remote?.shelf == null && !categoryName.isNullOrBlank()) {
+            Text(categoryName, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +25,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.dialogue.DialogueProvider
@@ -45,8 +48,10 @@ fun AiDialogueRoute(
     provider: DialogueProvider,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current),
 ) {
     val viewModel: DialogueViewModel = viewModel(
+        viewModelStoreOwner = owner,
         factory = DialogueViewModel.factory(memory, provider),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,7 +109,7 @@ fun AiDialogueScreen(
                                         onAsk(question)
                                     },
                                     enabled = !state.waiting,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(MartDimens.corner),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 ) {

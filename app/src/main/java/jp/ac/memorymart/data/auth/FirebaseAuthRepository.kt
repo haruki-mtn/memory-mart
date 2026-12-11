@@ -8,12 +8,16 @@ import jp.ac.memorymart.data.memory.FirestoreUserDirectory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * メールとパスワードで Firebase Authentication に接続する。
@@ -25,22 +29,27 @@ class FirebaseAuthRepository(
     private val users: FirestoreUserDirectory = FirestoreUserDirectory(),
 ) : AuthRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _currentUser = MutableStateFlow(auth.currentUser?.toAuthUser())
+    private val _currentUser = MutableStateFlow(auth.currentUser?.takeUnless { it.isAnonymous }?.toAuthUser())
     override val currentUser: StateFlow<AuthUser?> = _currentUser.asStateFlow()
 
-    private val listener = FirebaseAuth.AuthStateListener { firebase ->
-        _currentUser.value = firebase.currentUser?.toAuthUser()
-    }
+    private var lastFirebaseUid = auth.currentUser?.uid
+    private val sessionRevisionState = MutableStateFlow(0L)
+    internal val sessionRevision = sessionRevisionState.asStateFlow()
+
+    private val listener = FirebaseAuth.AuthStateListener { publish() }
 
     init {
         auth.addAuthStateListener(listener)
-        auth.currentUser?.let(::rememberUser)
+        auth.currentUser?.takeUnless { it.isAnonymous }?.let(::rememberUser)
     }
 
     override suspend fun signUp(email: String, password: String, displayName: String): AuthCall {
         AuthInput.checkSignUp(email, password, displayName)?.let { return AuthCall.Failure(it) }
         return runAuth {
-            auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            firebaseSignInMutex.withLock {
+                withContext(NonCancellable) { auth.createUserWithEmailAndPassword(email.trim(), password).await() }
+                publish()
+            }
             val name = displayName.trim()
             if (name.isNotEmpty()) {
                 val current = auth.currentUser ?: error("signed in user missing")
@@ -48,22 +57,26 @@ class FirebaseAuthRepository(
                 current.updateProfile(request).await()
             }
             publish()
-            auth.currentUser?.let(::rememberUser)
+            auth.currentUser?.takeUnless { it.isAnonymous }?.let(::rememberUser)
         }
     }
 
     override suspend fun signIn(email: String, password: String): AuthCall {
         AuthInput.checkSignIn(email, password)?.let { return AuthCall.Failure(it) }
         return runAuth {
-            auth.signInWithEmailAndPassword(email.trim(), password).await()
-            publish()
-            auth.currentUser?.let(::rememberUser)
+            firebaseSignInMutex.withLock {
+                withContext(NonCancellable) { auth.signInWithEmailAndPassword(email.trim(), password).await() }
+                publish()
+            }
+            auth.currentUser?.takeUnless { it.isAnonymous }?.let(::rememberUser)
         }
     }
 
     override suspend fun signOut() {
-        auth.signOut()
-        publish()
+        firebaseSignInMutex.withLock {
+            auth.signOut()
+            publish()
+        }
     }
 
     override suspend fun sendPasswordReset(email: String): AuthCall {
@@ -84,7 +97,13 @@ class FirebaseAuthRepository(
     }
 
     private fun publish() {
-        _currentUser.value = auth.currentUser?.toAuthUser()
+        val firebaseUser = auth.currentUser
+        val user = firebaseUser?.takeUnless { it.isAnonymous }?.toAuthUser()
+        val changed = _currentUser.value?.uid != user?.uid ||
+            (lastFirebaseUid != null && lastFirebaseUid != firebaseUser?.uid)
+        lastFirebaseUid = firebaseUser?.uid
+        if (changed) sessionRevisionState.value++
+        _currentUser.value = user
     }
 
     private fun rememberUser(user: FirebaseUser) {
@@ -105,6 +124,8 @@ class FirebaseAuthRepository(
         }
     }
 }
+
+internal val firebaseSignInMutex = Mutex()
 
 private fun FirebaseUser.toAuthUser(): AuthUser {
     return AuthUser(

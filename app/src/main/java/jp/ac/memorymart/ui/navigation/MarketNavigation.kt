@@ -146,7 +146,6 @@ internal fun NavGraphBuilder.marketGraph(
         composable(Routes.Profile) {
             val feed by posts.feed.collectAsStateWithLifecycle()
             val user by auth.currentUser.collectAsStateWithLifecycle()
-            val myPosts = remember(feed.posts, feed.me.id) { feed.posts.filter { it.seller.id == feed.me.id } }
             val login: () -> Unit = { navController.navigate(Routes.Auth) { launchSingleTop = true } }
             val status = stringResource(when {
                 !cloudEnabled -> R.string.market_cloud_unavailable
@@ -156,17 +155,16 @@ internal fun NavGraphBuilder.marketGraph(
             MarketProfileScreen(
                 seller = feed.me,
                 status = status,
-                postCount = myPosts.size,
-                receivedLikes = myPosts.sumOf { it.likeCount },
+                postCount = feed.posts.count { it.remote?.isMine == true },
                 likedCount = feed.likedIds.size,
                 onOpenSeller = { navController.navigate(Routes.seller(feed.me.id)) },
-                onLogin = login.takeIf { cloudEnabled && user == null },
+                onLogin = login.takeIf { user == null },
+                onSignUp = if (user == null) {
+                    { navController.navigate(Routes.auth(startSignUp = true)) { launchSingleTop = true } }
+                } else null,
                 onPosts = { navController.navigate(Routes.MyPosts) },
                 onLikes = { navController.navigate(Routes.LikedPosts) },
-                onAccount = {
-                    if (auth.currentUser.value == null) login()
-                    else navController.navigate(Routes.Account) { launchSingleTop = true }
-                },
+                onAccount = { navController.navigate(Routes.Account) { launchSingleTop = true } },
                 onAbout = { navController.navigate(Routes.About) },
                 modifier = marketTabContentModifier(),
             )

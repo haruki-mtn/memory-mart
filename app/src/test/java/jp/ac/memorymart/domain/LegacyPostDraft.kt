@@ -17,11 +17,8 @@ internal enum class DraftField(val limit: Int, val multiline: Boolean = false) {
 
 internal enum class RequiredDraftItem { SHELF, TITLE, SUMMARY, DESTINATION }
 
-internal const val MAX_POST_PHOTOS = 3
+private const val MAX_POST_PHOTOS = 3
 internal const val MAX_POST_KEYWORDS = 4
-internal const val FIRST_RECORD_YEAR = 2000
-
-internal enum class PostPhotoTarget { THUMBNAIL, OTHER_PHOTOS }
 
 internal data class PostDraft(
     val currentMonth: YearMonth = YearMonth.now(),
@@ -46,17 +43,6 @@ internal data class PostDraft(
         }
 
     val canSubmit: Boolean get() = missingItem == null && !processing && photos.size <= MAX_POST_PHOTOS
-    val hasInput: Boolean get() = category != null || fields.values.any { it.isNotEmpty() } ||
-        keywords.isNotEmpty() || thumbnail != null || photos.isNotEmpty() || handedOver ||
-        recordedMonth != currentMonth || processing
-
-    val remainingPhotos: Int get() = (MAX_POST_PHOTOS - photos.size).coerceAtLeast(0)
-    val showThumbnailNotice: Boolean get() = thumbnail == null && photos.isNotEmpty()
-
-    fun remainingPhotos(target: PostPhotoTarget): Int = when (target) {
-        PostPhotoTarget.THUMBNAIL -> 1
-        PostPhotoTarget.OTHER_PHOTOS -> remainingPhotos
-    }
 
     fun value(field: DraftField): String = fields[field].orEmpty()
 

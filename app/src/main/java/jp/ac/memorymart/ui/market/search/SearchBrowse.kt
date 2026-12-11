@@ -3,13 +3,10 @@ package jp.ac.memorymart.ui.market.search
 import androidx.compose.foundation.ScrollState
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -118,7 +115,6 @@ internal fun SearchIconButton(icon: MarketIcon, description: String, onClick: ()
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchLanding(
     state: SearchUiState,
@@ -164,12 +160,7 @@ internal fun SearchLanding(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(MarketStyle.cardGap)) {
-            Text(stringResource(R.string.search_keywords), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(MarketStyle.cardGap)) {
-                state.keywords.forEach { keyword -> KeywordChip(keyword) { onSubmit(keyword) } }
-            }
-        }
+
     }
 }
 
@@ -205,22 +196,6 @@ private fun CategoryTile(category: MemoryCategory, onClick: () -> Unit, modifier
             stringResource(category.popRes()),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun KeywordChip(keyword: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.heightIn(min = MarketStyle.minTouchTarget)
-            .clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            keyword,
-            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -274,10 +249,6 @@ private fun HistoryRowPreview() = MemoryMartTheme {
 @Preview(showBackground = true, widthDp = 170)
 @Composable
 private fun CategoryTilePreview() = MemoryMartTheme { CategoryTile(MemoryCategory.DRINK, {}) }
-
-@Preview(showBackground = true)
-@Composable
-private fun KeywordChipPreview() = MemoryMartTheme { KeywordChip(stringResource(R.string.chip_drink)) {} }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable

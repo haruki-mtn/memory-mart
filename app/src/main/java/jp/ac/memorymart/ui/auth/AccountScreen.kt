@@ -38,6 +38,7 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
 import jp.ac.memorymart.data.auth.AuthUser
 import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.market.MarketPageBar
 import jp.ac.memorymart.ui.market.MarketStyle
 import jp.ac.memorymart.ui.market.SellerAvatar
@@ -49,13 +50,28 @@ fun AccountRoute(
     auth: AuthRepository,
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
+    onLogin: (() -> Unit)? = null,
+    onSignUp: (() -> Unit)? = null,
 ) {
     val user by auth.currentUser.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var signingOut by remember { mutableStateOf(false) }
     val current = user
     if (current == null) {
-        LaunchedEffect(Unit) { if (!signingOut) onBack() }
+        if (!signingOut && onLogin != null && onSignUp != null) {
+            Scaffold(topBar = { MarketPageBar(stringResource(R.string.account_heading), onBack, centered = true) }) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.market_profile_guest))
+                    MartButton(stringResource(R.string.auth_tab_sign_in), onLogin)
+                    MartButton(stringResource(R.string.auth_tab_sign_up), onSignUp)
+                }
+            }
+        } else {
+            LaunchedEffect(Unit) { if (!signingOut) onBack() }
+        }
     } else {
         AccountScreen(
             user = current,

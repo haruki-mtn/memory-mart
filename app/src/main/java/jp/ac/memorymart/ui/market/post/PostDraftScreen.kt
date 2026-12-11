@@ -1,11 +1,19 @@
 package jp.ac.memorymart.ui.market.post
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,19 +21,27 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,99 +53,140 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.MemoryPhoto
-import jp.ac.memorymart.data.model.PackageMotif
-import jp.ac.memorymart.domain.DraftField
-import jp.ac.memorymart.domain.MAX_POST_PHOTOS
-import jp.ac.memorymart.domain.PostDraft
-import jp.ac.memorymart.domain.PostPhotoTarget
-import jp.ac.memorymart.domain.RequiredDraftItem
+import jp.ac.memorymart.domain.PostField
+import jp.ac.memorymart.domain.PostCategoryChoice
+import jp.ac.memorymart.domain.PostDraftValidator
+import jp.ac.memorymart.domain.PostVisibility
 import jp.ac.memorymart.ui.market.MarketPageBar
+import jp.ac.memorymart.ui.market.MemoryPlayback
+import jp.ac.memorymart.ui.shelf.titleRes
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable
 internal fun PostDraftRoute(
     model: PostDraftViewModel,
     onClose: () -> Unit,
-    onPosted: (MarketPost) -> Unit,
+    onPosted: (String) -> Unit,
 ) {
-    val draft by model.state.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val focus = LocalFocusManager.current
     val caption = stringResource(R.string.post_photo_caption)
-    var photoSheet by rememberSaveable { mutableStateOf<PostPhotoTarget?>(null) }
+    val playback = remember(model) { MemoryPlayback() }
+    var photoSheet by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) {
         model.onCaptureResult(it, caption)
     }
-    val singlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
-        model.onPickerResult(listOfNotNull(it), caption)
-    }
-    val multiplePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_POST_PHOTOS)) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
         model.onPickerResult(it, caption)
     }
-    LaunchedEffect(model, context) {
-        model.messages.collect { notice ->
-            val message = notice.remaining?.let { context.getString(notice.message, it) }
-                ?: context.getString(notice.message)
-            snackbar.showSnackbar(message)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) model.denyMicrophone()
+        else if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) model.startRecording()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        playback.stop()
+        model.onStop()
+    }
+    DisposableEffect(model, playback) {
+        onDispose {
+            playback.stop()
+            model.onStop()
         }
     }
 
+    LaunchedEffect(model, context) {
+        model.messages.collect { snackbar.showSnackbar(context.getString(it)) }
+    }
+    LaunchedEffect(state.postedId) {
+        state.postedId?.let(onPosted)
+    }
     val close: () -> Unit = {
-        if (draft.hasInput) confirmDiscard = true else onClose()
+        if (state.editable) {
+            if (state.draft.hasInput || state.processingPhoto || state.elapsedSeconds != null) {
+                playback.stop()
+                model.stopRecording()
+                confirmDiscard = true
+            } else onClose()
+        }
     }
     BackHandler(onBack = close)
     PostDraftScreen(
-        draft = draft,
+        state = state,
         snackbar = snackbar,
+        playing = playback.request != null,
+        playbackFailed = playback.failed,
         onClose = close,
-        onOpenPhotos = { photoSheet = it },
-        onRemoveThumbnail = model::removeThumbnail,
+        onOpenPhotos = { photoSheet = true },
         onRemovePhoto = model::removePhoto,
         onCategory = model::selectCategory,
-        onMotif = model::selectMotif,
+        onRetryCategories = model::reloadCategories,
         onEdit = model::edit,
-        onHandedOver = model::setHandedOver,
-        onYear = model::selectYear,
-        onMonth = model::selectMonth,
-        onAddKeyword = model::addKeyword,
-        onRemoveKeyword = model::removeKeyword,
-        onSubmit = {
-            model.submit()?.let {
-                focus.clearFocus()
-                onPosted(it)
+        onYear = model::editYear,
+        onVisibility = model::setVisibility,
+        onRecord = {
+            playback.stop()
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                model.startRecording()
+            } else permission.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        onStopRecording = model::stopRecording,
+        onPlay = {
+            if (playback.request != null) playback.stop()
+            else state.draft.audio?.let { file ->
+                playback.start()
+                try {
+                    playback.prepare(file.absolutePath)
+                } catch (_: Exception) {
+                    playback.fail()
+                }
             }
+        },
+        onSettings = {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            try {
+                context.startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            }
+        },
+        onSubmit = {
+            playback.stop()
+            focus.clearFocus()
+            model.submit()
         },
     )
 
-    photoSheet?.let { target ->
+    if (photoSheet && state.editable) {
         PhotoSourceSheet(
-            onDismiss = { photoSheet = null },
+            onDismiss = { photoSheet = false },
             onCamera = {
-                photoSheet = null
-                model.startCapture(target) { capture.launch(it) }
+                photoSheet = false
+                model.startCapture { capture.launch(it) }
             },
             onLibrary = {
-                photoSheet = null
-                model.startPicker(target) { remaining ->
-                    val images = ActivityResultContracts.PickVisualMedia.ImageOnly
-                    if (remaining == 1) {
-                        singlePicker.launch(PickVisualMediaRequest(images))
-                    } else {
-                        multiplePicker.launch(PickVisualMediaRequest(images, maxItems = remaining))
-                    }
+                photoSheet = false
+                model.startPicker {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             },
         )
@@ -140,111 +197,211 @@ internal fun PostDraftRoute(
             containerColor = MaterialTheme.colorScheme.surface,
             text = { Text(stringResource(R.string.post_discard_message)) },
             confirmButton = {
-                TextButton(onClick = {
+                FormAction(R.string.post_discard) {
                     confirmDiscard = false
                     model.discard()
                     onClose()
-                }) { Text(stringResource(R.string.post_discard)) }
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.post_continue)) }
-            },
+            dismissButton = { FormAction(R.string.post_continue) { confirmDiscard = false } },
         )
     }
 }
 
 @Composable
 private fun PostDraftScreen(
-    draft: PostDraft,
+    state: PostFormState,
     snackbar: SnackbarHostState,
+    playing: Boolean = false,
+    playbackFailed: Boolean = false,
     onClose: () -> Unit,
-    onOpenPhotos: (PostPhotoTarget) -> Unit,
-    onRemoveThumbnail: () -> Unit,
-    onRemovePhoto: (MemoryPhoto) -> Unit,
-    onCategory: (MemoryCategory) -> Unit,
-    onMotif: (PackageMotif) -> Unit,
-    onEdit: (DraftField, String) -> Unit,
-    onHandedOver: (Boolean) -> Unit,
-    onYear: (Int) -> Unit,
-    onMonth: (Int) -> Unit,
-    onAddKeyword: () -> Unit,
-    onRemoveKeyword: (String) -> Unit,
+    onOpenPhotos: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onCategory: (PostCategoryChoice) -> Unit,
+    onRetryCategories: () -> Unit,
+    onEdit: (PostField, String) -> Unit,
+    onYear: (String) -> Unit,
+    onVisibility: (PostVisibility) -> Unit,
+    onRecord: () -> Unit,
+    onStopRecording: () -> Unit,
+    onPlay: () -> Unit,
+    onSettings: () -> Unit,
     onSubmit: () -> Unit,
 ) {
+    val draft = state.draft
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.surface,
-        topBar = { MarketPageBar(stringResource(R.string.post_submit), onClose, centered = true) },
+        topBar = {
+            MarketPageBar(stringResource(R.string.post_submit), onClose, centered = true, backEnabled = state.editable)
+        },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Surface(color = colors.surface, modifier = Modifier.navigationBarsPadding().imePadding()) {
-                SubmitBar(draft, onSubmit)
+                Column(Modifier.fillMaxWidth().padding(horizontal = PostFormStyle.edge, vertical = 8.dp)) {
+                    if (state.sendFailed) FormNote(R.string.post_send_failed)
+                    val action = stringResource(if (state.sending) R.string.post_sending else R.string.post_submit)
+                    Button(
+                        onClick = onSubmit,
+                        enabled = state.canSubmit,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.secondary,
+                            contentColor = colors.onSecondary,
+                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = PostFormStyle.touch)
+                            .semantics { contentDescription = action },
+                    ) { Text(action) }
+                }
             }
         },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(horizontal = PostFormStyle.edge, vertical = PostFormStyle.gap),
             verticalArrangement = Arrangement.spacedBy(PostFormStyle.gap),
         ) {
-            PostPhotos(draft, onOpenPhotos, onRemoveThumbnail, onRemovePhoto)
+            PostPhoto(draft.photo, state.processingPhoto, state.editable, onOpenPhotos, onRemovePhoto)
             HorizontalDivider()
-            PostShelves(draft.category, draft.motif, onCategory, onMotif)
+            RecordingField(state, playing, playbackFailed, onRecord, onStopRecording, onPlay, onSettings)
             HorizontalDivider()
-            DraftTextField(DraftField.TITLE, draft.value(DraftField.TITLE), onEdit, required = true)
-            DraftTextField(DraftField.SUMMARY, draft.value(DraftField.SUMMARY), onEdit, required = true)
-            DraftTextField(DraftField.BACKGROUND, draft.value(DraftField.BACKGROUND), onEdit)
-            if (draft.category == MemoryCategory.DELIVERY) {
-                HorizontalDivider()
-                DeliveryFields(draft, onEdit, onHandedOver)
+            CategoryField(state, onCategory, onRetryCategories)
+            PostField.entries.forEach { field ->
+                DraftTextField(field, draft.fields[field].orEmpty(), onEdit,
+                    required = field != PostField.FEELING, enabled = state.editable)
             }
-            HorizontalDivider()
-            PostDetails(draft, onEdit, onYear, onMonth, onAddKeyword, onRemoveKeyword)
+            val yearLabel = stringResource(R.string.post_recorded_year)
+            val yearInvalid = !PostDraftValidator.validYear(draft.year)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DraftHeading(yearLabel)
+                TextField(
+                    value = draft.year,
+                    onValueChange = onYear,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = yearLabel },
+                    enabled = state.editable,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = if (yearInvalid) {
+                        { Text(stringResource(R.string.post_year_invalid, PostDraftValidator.FIRST_YEAR, PostDraftValidator.currentYear),
+                            color = colors.onSurfaceVariant) }
+                    } else null,
+                )
+            }
+            VisibilityField(draft.visibility, state.editable, onVisibility)
             HorizontalDivider()
             PriceRow()
-            Text(
-                stringResource(R.string.post_mock_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
         }
     }
 }
 
 @Composable
-private fun SubmitBar(draft: PostDraft, onSubmit: () -> Unit) {
-    val missing = when (draft.missingItem) {
-        RequiredDraftItem.SHELF -> R.string.post_missing_shelf
-        RequiredDraftItem.TITLE -> R.string.post_missing_title
-        RequiredDraftItem.SUMMARY -> R.string.post_missing_summary
-        RequiredDraftItem.DESTINATION -> R.string.post_missing_destination
-        null -> if (draft.processing) R.string.post_processing else null
-    }
-    val submit = stringResource(R.string.post_submit)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = PostFormStyle.edge, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (missing != null) {
-            Text(
-                stringResource(missing),
-                modifier = Modifier.padding(bottom = 4.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+private fun CategoryField(state: PostFormState, onCategory: (PostCategoryChoice) -> Unit, onRetry: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column {
+        DraftHeading(stringResource(R.string.post_shelf), required = true)
+        when {
+            state.loadingCategories -> FormNote(R.string.post_loading_categories)
+            state.categories.isEmpty() -> {
+                FormNote(R.string.post_categories_failed)
+                FormAction(R.string.api_posts_retry, state.editable, onRetry)
+            }
+            else -> Box {
+                val selected = state.draft.category
+                TextButton(
+                    onClick = { expanded = true },
+                    enabled = state.editable,
+                    modifier = Modifier.heightIn(min = PostFormStyle.touch),
+                ) {
+                    Text(if (selected == null) stringResource(R.string.post_missing_shelf) else categoryLabel(selected))
+                }
+                DropdownMenu(
+                    expanded = expanded && state.editable,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.heightIn(max = 320.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                ) {
+                    state.categories.forEach { choice ->
+                        DropdownMenuItem(
+                            text = { Text(categoryLabel(choice)) },
+                            onClick = {
+                                expanded = false
+                                onCategory(choice)
+                            },
+                        )
+                    }
+                }
+            }
         }
-        Button(
-            onClick = onSubmit,
-            enabled = draft.canSubmit,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
-            ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = PostFormStyle.touch)
-                .semantics { contentDescription = submit },
-        ) { Text(submit) }
+    }
+}
+
+@Composable
+private fun categoryLabel(choice: PostCategoryChoice): String =
+    choice.shelf?.let { stringResource(it.titleRes()) } ?: choice.name
+
+@Composable
+private fun RecordingField(
+    state: PostFormState,
+    playing: Boolean,
+    playbackFailed: Boolean,
+    onRecord: () -> Unit,
+    onStop: () -> Unit,
+    onPlay: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Column {
+        DraftHeading(stringResource(R.string.post_audio), required = true)
+        val elapsed = state.elapsedSeconds
+        when {
+            elapsed != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                FormAction(R.string.post_record_stop, state.editable, onStop)
+                Text(stringResource(R.string.post_record_elapsed, elapsed))
+            }
+            state.draft.audio == null -> FormAction(R.string.post_record, state.editable, onRecord)
+            else -> Row {
+                FormAction(if (playing) R.string.api_audio_stop else R.string.post_record_listen, state.editable, onPlay)
+                FormAction(R.string.post_record_again, state.editable, onRecord)
+            }
+        }
+        if (playbackFailed && state.draft.audio != null) FormNote(R.string.api_audio_failed)
+        if (state.microphoneDenied) {
+            FormNote(R.string.post_mic_denied)
+            FormAction(R.string.post_mic_settings, state.editable, onSettings)
+        }
+    }
+}
+
+@Composable
+private fun VisibilityField(selected: PostVisibility, enabled: Boolean, onSelect: (PostVisibility) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        DraftHeading(stringResource(R.string.post_visibility))
+        PostVisibility.entries.forEach { option ->
+            val isSelected = selected == option
+            val isPublic = option == PostVisibility.PUBLIC
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = PostFormStyle.touch)
+                    .selectable(isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(option) }),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(isSelected, onClick = null, enabled = enabled)
+                Text(stringResource(if (isPublic) R.string.post_public else R.string.post_private))
+            }
+            if (isPublic) FormNote(R.string.post_public_help)
+        }
+    }
+}
+
+@Composable
+private fun FormNote(res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun FormAction(res: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(onClick, enabled = enabled, modifier = Modifier.heightIn(min = PostFormStyle.touch)) {
+        Text(stringResource(res))
     }
 }
 
@@ -253,27 +410,11 @@ private fun SubmitBar(draft: PostDraft, onSubmit: () -> Unit) {
 private fun PostDraftPreview() {
     MemoryMartTheme {
         PostDraftScreen(
-            draft = PostDraft(),
+            state = PostFormState(loadingCategories = false, categories = listOf(PostCategoryChoice("drink", "", MemoryCategory.DRINK))),
             snackbar = remember { SnackbarHostState() },
-            onClose = {},
-            onOpenPhotos = {},
-            onRemoveThumbnail = {},
-            onRemovePhoto = {},
-            onCategory = {},
-            onMotif = {},
-            onEdit = { _, _ -> },
-            onHandedOver = {},
-            onYear = {},
-            onMonth = {},
-            onAddKeyword = {},
-            onRemoveKeyword = {},
-            onSubmit = {},
+            onClose = {}, onOpenPhotos = {}, onRemovePhoto = {}, onCategory = {}, onRetryCategories = {},
+            onEdit = { _, _ -> }, onYear = {}, onVisibility = {}, onRecord = {}, onStopRecording = {}, onPlay = {},
+            onSettings = {}, onSubmit = {},
         )
     }
-}
-
-@Preview(showBackground = true, widthDp = 360)
-@Composable
-private fun SubmitBarPreview() {
-    MemoryMartTheme { SubmitBar(PostDraft()) {} }
 }

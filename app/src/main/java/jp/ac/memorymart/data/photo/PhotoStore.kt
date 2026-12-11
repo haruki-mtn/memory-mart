@@ -14,7 +14,7 @@ internal class PhotoStore(context: Context) {
     private val importsRoot = File(app.cacheDir, "market_imports")
     private val importsDirectory = File(importsRoot, sessionId)
     private val photoRoot = File(app.filesDir, "market_photos")
-    private val photoDirectory = File(photoRoot, sessionId)
+    private val photoDirectory = File(app.cacheDir, "market_draft_photos")
 
     fun createCapture(): Uri {
         val file = newFile(captureDirectory, ".jpg")
@@ -50,6 +50,12 @@ internal class PhotoStore(context: Context) {
         } finally {
             source.delete()
         }
+    }
+
+    fun restoreDraftPhoto(name: String, caption: String): MemoryPhoto? {
+        if (!captureName.matches(name)) return null
+        val file = File(photoDirectory, name).takeIf { it.isFile } ?: return null
+        return MemoryPhoto("", caption, file)
     }
 
     fun cleanPreviousSessions() {

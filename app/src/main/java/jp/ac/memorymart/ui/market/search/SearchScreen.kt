@@ -51,6 +51,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.repository.InMemoryPostRepository
+import jp.ac.memorymart.data.repository.PostLoadStatus
+import jp.ac.memorymart.ui.market.PostReadMessage
 import jp.ac.memorymart.domain.SearchFilter
 import jp.ac.memorymart.domain.TimeAgoFormatter
 import jp.ac.memorymart.ui.market.MarketPostCard
@@ -150,15 +152,20 @@ internal fun SearchScreen(
         LaunchedEffect(bodyAlpha) { bodyAlpha.animateTo(1f, tween(SEARCH_FADE_MILLIS)) }
         Column(Modifier.weight(1f).graphicsLayer { alpha = bodyAlpha.value }) {
             when (state.mode) {
-                SearchMode.LANDING -> SearchLanding(
-                    state, ::submit, model::removeHistory, model::clearHistory,
-                    onCategory = {
-                        model.selectCategory(it)
-                        gridState.requestScrollToItem(0)
-                        closeKeyboard()
-                    },
-                    scrollState = landingScroll,
-                )
+                SearchMode.LANDING -> {
+                    if (state.status == PostLoadStatus.Unconfigured) {
+                        PostReadMessage(state.status, model::retry, Modifier.align(Alignment.CenterHorizontally))
+                    }
+                    SearchLanding(
+                        state, ::submit, model::removeHistory, model::clearHistory,
+                        onCategory = {
+                            model.selectCategory(it)
+                            gridState.requestScrollToItem(0)
+                            closeKeyboard()
+                        },
+                        scrollState = landingScroll,
+                    )
+                }
                 SearchMode.SUGGEST -> SearchSuggestions(state.query, state.suggestions, ::submit, suggestionScroll)
                 SearchMode.RESULTS -> {
                     SearchToolbar(
@@ -167,7 +174,12 @@ internal fun SearchScreen(
                         onFilter = { dialog = SearchDialog.FILTER },
                     )
                     SearchConditions(state.filter, ::applyFilter)
-                    if (state.results.isEmpty()) {
+                    if (state.status != PostLoadStatus.Ready) {
+                        PostReadMessage(state.status, model::retry, Modifier.align(Alignment.CenterHorizontally))
+                        if (state.results.isNotEmpty()) {
+                            SearchResultsGrid(state, gridState, onOpenPost, model::toggleLike)
+                        }
+                    } else if (state.results.isEmpty()) {
                         SearchEmptyResults(state.filter.conditionCount > 0) { applyFilter(SearchFilter()) }
                     } else {
                         SearchResultsGrid(state, gridState, onOpenPost, model::toggleLike)

@@ -138,13 +138,15 @@ internal fun MarketDetailBar(
 ) {
     val commentsLabel = stringResource(R.string.market_view_comments)
     MarketPostActionBar(post, liked, onLike) {
-        DetailCountButton(
+        if (post.remote == null) DetailCountButton(
             icon = MarketIcon.COMMENT,
             count = post.commentCount,
             modifier = Modifier.clickable(role = Role.Button, onClick = onComments)
                 .semantics { contentDescription = commentsLabel },
         )
-        MartButton(stringResource(R.string.detail_ask), onAsk, Modifier.weight(1f))
+        if (post.remote == null || post.memory.dialogue.isNotEmpty()) {
+            MartButton(stringResource(R.string.detail_ask), onAsk, Modifier.weight(1f))
+        }
     }
 }
 

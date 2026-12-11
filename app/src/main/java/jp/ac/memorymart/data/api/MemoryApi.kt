@@ -1,20 +1,31 @@
-package com.example.memorymart // TODO: change to your app's package name
+package jp.ac.memorymart.data.api
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import jp.ac.memorymart.data.auth.firebaseSignInMutex
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 // One memory
 data class Memory(
@@ -53,6 +64,7 @@ object MemoryApi {
     private val JSON_TYPE = "application/json".toMediaType()
 
     private val client = OkHttpClient.Builder()
+        .followSslRedirects(false)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(120, TimeUnit.SECONDS)
@@ -125,7 +137,7 @@ object MemoryApi {
 
     /** Fresh photo and audio links for one memory. Do not store them. */
     suspend fun getDownloadLinks(memoryId: String): MemoryLinks {
-        val json = call("GET", "/memories/$memoryId/download-urls")
+        val json = call("GET", "/memories/${encodedId(memoryId)}/download-urls")
         return MemoryLinks(
             photoUrl = if (json.isNull("photoDownloadUrl")) null else json.getString("photoDownloadUrl"),
             audioUrl = if (json.isNull("audioDownloadUrl")) null else json.getString("audioDownloadUrl")
@@ -145,15 +157,7 @@ object MemoryApi {
         recordedYear: Int? = null,
         visibility: String = "public"
     ): String {
-        val json = JSONObject()
-            .put("title", title)
-            .put("content", content)
-            .put("categoryId", categoryId)
-            .put("emotionContext", emotionContext)
-            .put("visibility", visibility)
-        if (recordedYear != null) json.put("recordedYear", recordedYear)
-
-        val body = json.toString().toRequestBody(JSON_TYPE)
+        val body = createBody(title, content, categoryId, emotionContext, recordedYear, visibility)
         return call("POST", "/memories", body).getString("memoryId")
     }
 
@@ -169,27 +173,100 @@ object MemoryApi {
         return json.getString("status") == "complete"
     }
 
+    internal fun signedInWriter(ownerId: String): SignedInWriter {
+        val user = checkNotNull(FirebaseAuth.getInstance().currentUser)
+        check(user.uid == ownerId && !user.isAnonymous)
+        return SignedInWriter(user)
+    }
+
+    /** Resume after creation with new upload URLs and verify both media files. */
+    internal class SignedInWriter(private val owner: FirebaseUser) {
+        suspend fun create(
+            title: String, content: String, categoryId: String, emotionContext: String,
+            recordedYear: Int?, visibility: String,
+        ): String {
+            val body = createBody(title, content, categoryId, emotionContext, recordedYear, visibility)
+            return write("", "POST", body).getString("memoryId")
+        }
+
+        suspend fun resumeUpload(id: String, photo: File, audio: File) {
+            val path = "/${encodedId(id)}"
+            val urls = write("$path/upload-urls", "POST")
+            putMedia(urls.getString("photoUploadUrl"), photo, "image/jpeg")
+            putMedia(urls.getString("audioUploadUrl"), audio, "audio/mp4")
+            if (write("$path/verify", "POST").getString("status") != "complete") {
+                throw MemoryApiException(409, "Upload incomplete")
+            }
+        }
+
+        suspend fun deleteMemory(id: String) {
+            write("/${encodedId(id)}", "DELETE")
+        }
+
+        private suspend fun write(path: String, method: String, body: RequestBody = "".toRequestBody()): JSONObject {
+            val token = checkNotNull(owner.getIdToken(false).await().token)
+            val request = Request.Builder()
+                .url("$BASE_URL/memories$path")
+                .header("Authorization", "Bearer $token")
+                .method(method, body)
+                .build()
+            return mutationClient.newCall(request).awaitJson()
+        }
+
+        private suspend fun putMedia(url: String, file: File, type: String) {
+            val target = url.toHttpUrl()
+            require(target.isHttps)
+            val request = Request.Builder().url(target)
+                .header("x-ms-blob-type", "BlockBlob")
+                .put(file.asRequestBody(type.toMediaType()))
+                .build()
+            mutationClient.newCall(request).awaitJson(expectedCode = 201)
+        }
+    }
+
+    private val mutationClient by lazy {
+        client.newBuilder().retryOnConnectionFailure(false).followRedirects(false)
+            .callTimeout(120, TimeUnit.SECONDS).build()
+    }
+
     // ------------------------------------------------------------------
     // Internals
     // ------------------------------------------------------------------
+
+    private fun createBody(
+        title: String, content: String, categoryId: String, emotionContext: String,
+        recordedYear: Int?, visibility: String,
+    ): RequestBody {
+        val json = JSONObject()
+            .put("title", title)
+            .put("content", content)
+            .put("categoryId", categoryId)
+            .put("emotionContext", emotionContext)
+            .put("visibility", visibility)
+        if (recordedYear != null) json.put("recordedYear", recordedYear)
+        return json.toString().toRequestBody(JSON_TYPE)
+    }
 
     private fun parseMemories(array: JSONArray): List<Memory> =
         List(array.length()) { i -> parseMemory(array.getJSONObject(i)) }
 
     private fun parseMemory(o: JSONObject) = Memory(
         memoryId = o.getString("memoryId"),
-        title = o.optString("title", ""),
-        content = o.optString("content", ""),
+        title = o.optionalText("title").orEmpty(),
+        content = o.optionalText("content").orEmpty(),
         categoryId = if (o.isNull("categoryId")) null else o.getString("categoryId"),
         categoryName = if (o.isNull("categoryName")) null else o.getString("categoryName"),
-        emotionContext = o.optString("emotionContext", ""),
+        emotionContext = o.optionalText("emotionContext").orEmpty(),
         recordedYear = if (o.isNull("recordedYear")) null else o.getInt("recordedYear"),
-        visibility = o.optString("visibility", "private"),
+        visibility = o.optionalText("visibility") ?: "private",
         hasPhoto = o.optBoolean("hasPhoto", false),
         hasAudio = o.optBoolean("hasAudio", false),
         isMine = o.optBoolean("isMine", false),
         createdAt = if (o.isNull("createdAt")) null else o.getString("createdAt")
     )
+
+    private fun JSONObject.optionalText(name: String): String? =
+        if (isNull(name)) null else optString(name)
 
     // Step 3: send a file straight to Azure Blob. NO Authorization header here.
     private suspend fun upload(url: String, file: File, contentType: String) {
@@ -210,9 +287,9 @@ object MemoryApi {
     // Signs in anonymously the first time, then returns a fresh login token
     private suspend fun idToken(): String {
         val auth = FirebaseAuth.getInstance()
-        val user = auth.currentUser
-            ?: auth.signInAnonymously().await().user
-            ?: throw IllegalStateException("Firebase sign-in failed")
+        val user = firebaseSignInMutex.withLock {
+            auth.currentUser ?: withContext(NonCancellable) { auth.signInAnonymously().await().user }
+        } ?: throw IllegalStateException("Firebase sign-in failed")
         return user.getIdToken(false).await().token
             ?: throw IllegalStateException("Could not get Firebase token")
     }
@@ -227,20 +304,34 @@ object MemoryApi {
                 .header("Authorization", "Bearer $token")
                 .method(method, requestBody)
                 .build()
-            client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    throw MemoryApiException(response.code, errorMessage(text))
-                }
-                JSONObject(text)
-            }
+            client.newCall(request).awaitJson()
         }
     }
 
-    private fun errorMessage(text: String): String =
-        try {
-            JSONObject(text).optString("error", text)
-        } catch (e: Exception) {
-            text
-        }
+    private fun encodedId(id: String): String {
+        require(id.isNotBlank() && id != "." && id != "..")
+        return BASE_URL.toHttpUrl().newBuilder().addPathSegment(id).build().encodedPathSegments.last()
+    }
+
+    private suspend fun Call.awaitJson(expectedCode: Int? = null): JSONObject = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                continuation.resumeWithException(e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val result = runCatching {
+                    response.use {
+                        if (!it.isSuccessful || (expectedCode != null && it.code != expectedCode)) {
+                            throw MemoryApiException(it.code, "HTTP ${it.code}")
+                        }
+                        val body = if (expectedCode == null) it.body?.string().orEmpty() else ""
+                        if (body.isBlank()) JSONObject() else JSONObject(body)
+                    }
+                }
+                continuation.resumeWith(result)
+            }
+        })
+    }
 }

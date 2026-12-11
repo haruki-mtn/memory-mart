@@ -13,8 +13,8 @@ internal interface SearchHistoryRepository {
     fun clear()
 }
 
-internal class InMemorySearchHistoryRepository : SearchHistoryRepository {
-    private val entries = MutableStateFlow(listOf("花火", "手紙"))
+internal class InMemorySearchHistoryRepository(seedSamples: Boolean = true) : SearchHistoryRepository {
+    private val entries = MutableStateFlow(if (seedSamples) listOf("花火", "手紙") else emptyList())
     override val history = entries.asStateFlow()
 
     override fun add(query: String) {

@@ -2,6 +2,8 @@ package jp.ac.memorymart.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +20,11 @@ import coil3.request.ImageRequest
 import java.io.File
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.model.MarketPost
+import jp.ac.memorymart.data.api.MemoryLinks
+import jp.ac.memorymart.data.repository.CloudPosts
+import jp.ac.memorymart.data.repository.PostReadException
+
+internal val LocalCloudPosts = staticCompositionLocalOf<CloudPosts?> { null }
 
 internal data class ResolvedMarketPhoto(val model: Any, val caption: String)
 
@@ -33,6 +40,10 @@ internal fun MarketPostImages(
 ) {
     val context = LocalContext.current
     val caption = stringResource(R.string.market_card_image, post.memory.title)
+    if (post.remote != null) {
+        RemotePostImages(post, caption, content)
+        return
+    }
     val otherPhotos = if (includeOtherPhotos) post.memory.photos else emptyList()
     val thumbnails = remember(context, post.isSoldOut, post.coverImageName, post.thumbnail, caption) {
         if (post.isSoldOut) emptyList() else buildList {
@@ -64,6 +75,39 @@ internal fun MarketPostImages(
 }
 
 @Composable
+private fun RemotePostImages(
+    post: MarketPost,
+    caption: String,
+    content: @Composable (List<ResolvedMarketPhoto>, (ResolvedMarketPhoto) -> Unit) -> Unit,
+) {
+    val repository = LocalCloudPosts.current
+    val remote = post.remote
+    if (repository == null || remote?.hasPhoto != true) {
+        content(emptyList()) {}
+        return
+    }
+    key(post.id, remote.sessionRevision) {
+        var links by remember { mutableStateOf<MemoryLinks?>(null) }
+        var failedLinks by remember { mutableStateOf<MemoryLinks?>(null) }
+        LaunchedEffect(repository, failedLinks) {
+            try {
+                links = repository.links(post, previous = failedLinks)
+            } catch (_: PostReadException) {
+                links = null
+            }
+        }
+        val current = links
+        val photos = listOfNotNull(current?.photoUrl?.let { ResolvedMarketPhoto(it, caption) })
+        key(failedLinks != null) {
+            content(photos) {
+                links = null
+                if (failedLinks == null) failedLinks = current
+            }
+        }
+    }
+}
+
+@Composable
 internal fun MarketPhoto(
     photo: ResolvedMarketPhoto,
     modifier: Modifier,
@@ -73,7 +117,7 @@ internal fun MarketPhoto(
     val context = LocalContext.current
     val request = remember(context, photo.model) {
         ImageRequest.Builder(context).data(photo.model).apply {
-            if (photo.model is File) {
+            if (photo.model is File || photo.model is String) {
                 diskCachePolicy(CachePolicy.DISABLED)
                 memoryCachePolicy(CachePolicy.DISABLED)
             }

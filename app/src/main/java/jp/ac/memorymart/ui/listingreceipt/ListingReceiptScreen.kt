@@ -312,7 +312,9 @@ private fun rememberListingReceipt(post: MarketPost): ListingReceipt {
         dateLabel = stringResource(R.string.listing_receipt_date_label),
         itemLabel = stringResource(R.string.listing_receipt_item_label),
         shelfLabel = stringResource(R.string.listing_receipt_shelf_label),
-        shelfName = stringResource(post.memory.category.titleRes()),
+        shelfName = post.remote?.let { remote ->
+            remote.shelf?.let { stringResource(it.titleRes()) } ?: remote.categoryName
+        } ?: stringResource(post.memory.category.titleRes()),
         sellerLabel = stringResource(R.string.listing_receipt_seller_label),
         fallbackSeller = stringResource(R.string.listing_receipt_seller_fallback),
         photoLabel = stringResource(R.string.listing_receipt_photo_label),

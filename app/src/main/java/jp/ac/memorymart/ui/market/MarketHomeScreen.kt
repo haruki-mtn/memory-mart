@@ -57,7 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.model.MemoryCategory
+import jp.ac.memorymart.data.model.shelf
 import jp.ac.memorymart.data.repository.InMemoryPostRepository
+import jp.ac.memorymart.data.repository.CloudPosts
+import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.domain.TimeAgoFormatter
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
@@ -85,6 +88,7 @@ internal fun MarketHomeRoute(
     var refreshing by remember { mutableStateOf(false) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
+    LaunchedEffect(repository) { (repository as? CloudPosts)?.start() }
     LaunchedEffect(Unit) {
         while (true) {
             nowMillis = System.currentTimeMillis()
@@ -111,7 +115,7 @@ internal fun MarketHomeRoute(
     }
 
     val posts = remember(feed.posts, category) {
-        feed.posts.filter { category == null || it.memory.category == category }
+        feed.posts.filter { category == null || it.shelf == category }
     }
     MarketHomeScreen(
         posts = posts,
@@ -121,6 +125,8 @@ internal fun MarketHomeRoute(
         headerState = headerState,
         nowMillis = nowMillis,
         refreshing = refreshing,
+        status = feed.status,
+        refreshError = feed.refreshError,
         onSearch = onSearch,
         onCategorySelected = {
             if (category != it) {
@@ -157,6 +163,8 @@ private fun MarketHomeScreen(
     headerState: TopAppBarState,
     nowMillis: Long,
     refreshing: Boolean,
+    status: PostLoadStatus,
+    refreshError: PostLoadStatus?,
     onSearch: () -> Unit,
     onCategorySelected: (MemoryCategory?) -> Unit,
     onOpenPost: (MarketPost) -> Unit,
@@ -180,6 +188,11 @@ private fun MarketHomeScreen(
                 }
             },
         )
+        if (refreshError != null) {
+            val message = if (refreshError == PostLoadStatus.Unauthorized) refreshError.messageRes()
+                else R.string.api_posts_refresh_failed
+            Text(stringResource(message), Modifier.padding(horizontal = MarketStyle.horizontalPadding))
+        }
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = onRefresh,
@@ -221,13 +234,18 @@ private fun MarketHomeScreen(
                     )
                 }
             }
+            if (posts.isEmpty() || status != PostLoadStatus.Ready) {
+                val noticeModifier = if (posts.isEmpty()) Modifier.align(Alignment.Center)
+                    else Modifier.align(Alignment.BottomCenter).background(MaterialTheme.colorScheme.surface)
+                if (!refreshing) PostReadMessage(status, onRefresh, noticeModifier)
+            }
         }
     }
 }
 
 private object MarketHomeHeaderStyle {
     val topPadding = 8.dp
-    val searchHeight = 44.dp
+    val searchHeight = MarketStyle.minTouchTarget
     val searchToChips = 4.dp
     val chipHeight = 32.dp
     val chipHorizontalPadding = 12.dp

@@ -18,6 +18,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.dp
@@ -45,6 +49,8 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.data.AppGraph
 import jp.ac.memorymart.data.MarketSettings
 import jp.ac.memorymart.data.photo.PhotoStore
+import jp.ac.memorymart.data.repository.CloudPosts
+import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.domain.toMemory
 import jp.ac.memorymart.session.SessionViewModel
 import jp.ac.memorymart.ui.auth.AccountRoute
@@ -53,6 +59,7 @@ import jp.ac.memorymart.ui.auth.AuthRoute
 import jp.ac.memorymart.ui.auth.AuthViewModel
 import jp.ac.memorymart.ui.detail.MissingMemoryScreen
 import jp.ac.memorymart.ui.dialogue.AiDialogueRoute
+import jp.ac.memorymart.ui.components.LocalCloudPosts
 import jp.ac.memorymart.ui.entrance.EntranceScreen
 import jp.ac.memorymart.ui.market.MainScaffold
 import jp.ac.memorymart.ui.market.MarketStyle
@@ -77,6 +84,7 @@ private fun memoryRouteArguments() = listOf(
 @Composable
 fun MemoryMartApp(session: SessionViewModel) {
     val state by session.uiState.collectAsStateWithLifecycle()
+    val posts = AppGraph.posts
     val notifications = AppGraph.notifications
     val unreadFlow = remember(notifications) { notifications.observeUnreadCount() }
     val unreadCount = unreadFlow.collectAsStateWithLifecycle(initialValue = 0)
@@ -91,8 +99,7 @@ fun MemoryMartApp(session: SessionViewModel) {
     LaunchedEffect(photoStore) { withContext(Dispatchers.IO) { photoStore.cleanPreviousSessions() } }
     var postingLoginGate by rememberSaveable { mutableStateOf(false) }
     val allowPosting: () -> Boolean = {
-        val blocked = MarketSettings.REQUIRE_LOGIN_FOR_POSTING &&
-            AppGraph.firebaseEnabled && AppGraph.auth.currentUser.value == null
+        val blocked = MarketSettings.REQUIRE_LOGIN_FOR_POSTING && AppGraph.auth.currentUser.value == null
         if (blocked) postingLoginGate = true
         !blocked
     }
@@ -125,6 +132,9 @@ fun MemoryMartApp(session: SessionViewModel) {
         onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
     LaunchedEffect(route) {
+        if (route != null && route != Routes.Entrance && route != Routes.AuthDestination && route != Routes.Account) {
+            (posts as? CloudPosts)?.start()
+        }
         session.setWatching(route != null && route != Routes.Entrance)
     }
 
@@ -138,12 +148,7 @@ fun MemoryMartApp(session: SessionViewModel) {
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .observeIdleTouches(session::onUserInteraction),
-    ) {
+    val marketContent: @Composable () -> Unit = {
         MainScaffold(
             selectedTab = selectedTab,
             onTabSelected = navController::selectMarketTab,
@@ -190,8 +195,10 @@ fun MemoryMartApp(session: SessionViewModel) {
                     AppGraph.auth, AppGraph.firebaseEnabled, navController::selectMarketTab,
                     onMissingNoticePost = { marketScope.launch { marketSnackbar.showSnackbar(missingNoticePost) } },
                 )
-                marketPostDestinations(navController, AppGraph.posts, photoStore)
-                marketDetailDestinations(navController, AppGraph.posts, AppGraph.comments, allowPosting)
+                marketPostDestinations(navController, AppGraph.posts, photoStore, AppGraph.auth) {
+                    postingLoginGate = true
+                }
+                marketDetailDestinations(navController, AppGraph.posts, AppGraph.comments)
                 marketProfileDestinations(navController, AppGraph.posts, notifications, openNewPost)
                 composable(Routes.Memory, arguments = memoryRouteArguments()) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
@@ -204,31 +211,43 @@ fun MemoryMartApp(session: SessionViewModel) {
                         navController = navController,
                         backLabel = stringResource(backLabelRes),
                         onTouchOfficial = session::touch,
-                        onDeletePost = {
-                            marketScope.launch {
-                                if (AppGraph.posts.deletePost(id)) {
-                                    if (navController.currentBackStackEntry == entry) navController.popBackStack()
-                                    marketSnackbar.showSnackbar(deletedMessage)
-                                }
+                        onDeleted = {
+                            if (navController.currentBackStackEntry == entry) {
+                                navController.popBackStack()
+                                marketScope.launch { marketSnackbar.showSnackbar(deletedMessage) }
                             }
                         },
                     )
                 }
                 composable(Routes.Dialogue, arguments = memoryRouteArguments()) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
-                    val feed by AppGraph.posts.feed.collectAsStateWithLifecycle()
-                    val post = feed.posts.firstOrNull { it.id == id && !it.isSoldOut }
-                    if (post == null) {
+                    val feed by posts.feed.collectAsStateWithLifecycle()
+                    val post = (feed.posts.firstOrNull { it.id == id } ?: feed.searchedPosts[id])
+                        ?.takeUnless { it.isSoldOut }
+                    if (post == null && feed.status != PostLoadStatus.Ready) {
+                        MarketMissingDetail(feed.status, posts, { navController.popBackStack() }, stringResource(R.string.market_back))
+                    } else if (post == null) {
                         MissingMemoryScreen(
                             onBack = { navController.popBackStack() },
                             backLabel = stringResource(R.string.market_back),
                         )
                     } else {
-                        AiDialogueRoute(
-                            memory = post.toMemory(),
-                            provider = if (post.seller.isOfficial) AppGraph.dialogueProvider else AppGraph.marketDialogue,
-                            onBack = { navController.popBackStack() },
-                        )
+                        key(post.remote?.sessionRevision) {
+                            val owner = if (post.remote == null) entry else remember {
+                                object : ViewModelStoreOwner {
+                                    override val viewModelStore = ViewModelStore()
+                                }
+                            }
+                            if (post.remote != null) DisposableEffect(owner) {
+                                onDispose { owner.viewModelStore.clear() }
+                            }
+                            AiDialogueRoute(
+                                memory = post.toMemory(),
+                                provider = if (post.seller.isOfficial) AppGraph.dialogueProvider else AppGraph.marketDialogue,
+                                onBack = { navController.popBackStack() },
+                                owner = owner,
+                            )
+                        }
                     }
                 }
                 composable(Routes.SoldOut, arguments = memoryRouteArguments()) { entry ->
@@ -263,6 +282,8 @@ fun MemoryMartApp(session: SessionViewModel) {
                     val caller = remember(entry) { navController.previousBackStackEntry?.destination?.route }
                     AccountRoute(
                         auth = AppGraph.auth,
+                        onLogin = { navController.navigate(Routes.Auth) { launchSingleTop = true } },
+                        onSignUp = { navController.navigate(Routes.auth(startSignUp = true)) { launchSingleTop = true } },
                         onBack = {
                             if (navController.currentBackStackEntry == entry) navController.popBackStack()
                         },
@@ -277,6 +298,15 @@ fun MemoryMartApp(session: SessionViewModel) {
                 }
             }
         }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .observeIdleTouches(session::onUserInteraction),
+    ) {
+        CompositionLocalProvider(LocalCloudPosts provides (posts as? CloudPosts), content = marketContent)
         SnackbarHost(
             marketSnackbar,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()

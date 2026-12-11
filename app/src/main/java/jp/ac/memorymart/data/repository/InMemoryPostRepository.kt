@@ -6,7 +6,6 @@ import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.model.Seller
 import jp.ac.memorymart.data.sample.SampleComments
 import jp.ac.memorymart.data.sample.SamplePosts
-import jp.ac.memorymart.domain.MAX_POST_PHOTOS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -16,14 +15,19 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
+private const val MAX_POST_PHOTOS = 3
+
 class InMemoryPostRepository(
     memoryRepository: MemoryRepository = SampleMemoryRepository,
     nowMillis: Long = System.currentTimeMillis(),
     seedMyPosts: Boolean = false,
+    showSamples: Boolean = true,
 ) : PostRepository {
     override val currentSeller get() = state.value.me
 
-    private val state = MutableStateFlow(createFeed(memoryRepository, nowMillis, seedMyPosts))
+    private val state = MutableStateFlow(
+        if (showSamples) createFeed(memoryRepository, nowMillis, seedMyPosts) else PostFeed(emptyList()),
+    )
     private val photoOwnership = Any()
     override val feed = state.asStateFlow()
     internal val comments: CommentRepository = InMemoryCommentRepository(state)
