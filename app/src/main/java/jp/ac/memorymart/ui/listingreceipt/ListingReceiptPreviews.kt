@@ -2,11 +2,9 @@ package jp.ac.memorymart.ui.listingreceipt
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import java.time.Instant
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.data.sample.SampleMemories
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.ui.components.printer.PrintAnimationSpec
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 1200, name = "最終状態")
@@ -42,20 +40,17 @@ private fun ReceiptShortTitle() = ReceiptTitlePreview("星空")
 
 @Composable
 private fun ReceiptTitlePreview(title: String) {
-    val post = previewPost()
+    val post = receiptPost
     ReceiptPreview(post = post.copy(memory = post.memory.copy(title = title)))
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "お届け物")
 @Composable
-private fun ReceiptDelivery() = ReceiptPreview(post = previewPost(SampleMemories.ID_TO_FUTURE))
+private fun ReceiptDelivery() = ReceiptPreview(post = PreviewData.delivery.copy(seller = PreviewData.me))
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "写真なし")
 @Composable
-private fun ReceiptNoPhotos() {
-    val post = previewPost()
-    ReceiptPreview(post = post.copy(memory = post.memory.copy(photos = emptyList())))
-}
+private fun ReceiptNoPhotos() = ReceiptPreview()
 
 @Preview(showBackground = true, widthDp = 320, heightDp = 520, name = "小さな画面")
 @Composable
@@ -63,7 +58,7 @@ private fun ReceiptSmall() = ReceiptPreview()
 
 @Composable
 private fun ReceiptPreview(
-    post: MarketPost = previewPost(),
+    post: MarketPost = receiptPost,
     millis: Int = PrintAnimationSpec.TOTAL_MS,
 ) {
     MemoryMartTheme {
@@ -77,14 +72,5 @@ private fun ReceiptPreview(
     }
 }
 
-private fun previewMemory(id: String = SampleMemories.ID_SUMMER_SEA) = SampleMemories.all.first { it.id == id }
 
-private fun previewPost(id: String = SampleMemories.ID_SUMMER_SEA) = MarketPost(
-    id = id,
-    seller = SamplePosts.currentSeller,
-    memory = previewMemory(id),
-    likeCount = 0,
-    commentCount = 0,
-    postedAtMillis = Instant.parse("2026-11-16T04:23:00Z").toEpochMilli(),
-)
-
+private val receiptPost = PreviewData.drink.copy(seller = PreviewData.me)

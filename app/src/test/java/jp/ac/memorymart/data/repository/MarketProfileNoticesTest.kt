@@ -4,9 +4,8 @@ import jp.ac.memorymart.data.auth.AuthCurrentUserProvider
 import jp.ac.memorymart.data.auth.AuthRepository
 import jp.ac.memorymart.data.auth.AuthUser
 import jp.ac.memorymart.data.auth.UnavailableAuthRepository
-import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.domain.model.NotificationScope
-import jp.ac.memorymart.data.sample.SamplePosts
+import jp.ac.memorymart.TestFixtures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,41 +19,31 @@ class MarketProfileNoticesTest {
 
     @Test
     fun notificationReadsAreScopedAndNoticesKeepTheirTitles() = runBlocking {
-        val posts = InMemoryPostRepository(nowMillis = now, seedMyPosts = true)
-        val notices = InMemoryNotificationRepository(now, seedMyPosts = true)
-        val personal = notices.observeForMe().first()
+        val notices = InMemoryNotificationRepository(now)
         val official = notices.observeOfficial().first()
-        assertEquals(11, personal.size)
+        assertTrue(notices.observeForMe().first().isEmpty())
         assertEquals(listOf("official-1", "official-4", "official-9", "official-16"), official.map { it.id })
-        assertEquals(6, notices.observeUnreadCount().first())
-        assertEquals(personal.take(4), personal.filterNot { it.isRead })
-        assertEquals(official.take(2), official.filterNot { it.isRead })
-        assertEquals(personal.sortedByDescending { it.postedAtMillis }, personal)
-
-        val myPosts = posts.feed.value.posts.filter { it.seller.isMe }
-        assertEquals(listOf(7, 5), myPosts.map { it.likeCount })
-        assertEquals(4, personal.count { it.kind == NotificationKind.COMMENT })
-        for (post in myPosts) {
-            val comments = posts.comments.observeComments(post.id).first()
-            val postNotices = personal.filter { it.postId == post.id }
-            assertEquals(2, comments.size)
-            assertTrue(postNotices.all { it.postTitleSnapshot == post.memory.title && it.postedAtMillis > post.postedAtMillis })
-            assertTrue(postNotices.count { it.kind == NotificationKind.LIKE } <= post.likeCount)
-            assertEquals(comments.map { Triple(it.author, it.text, it.postedAtMillis) }.toSet(),
-                postNotices.filter { it.kind == NotificationKind.COMMENT }
-                    .map { Triple(it.actor, it.body, it.postedAtMillis) }.toSet(),
-            )
-        }
-
-        val selected = personal.first()
-        notices.markRead(selected.id)
-        assertEquals(selected.copy(isRead = true), notices.observeForMe().first().first())
-        assertEquals(5, notices.observeUnreadCount().first())
-        notices.markAllRead(NotificationScope.FOR_ME)
+        assertEquals(listOf(1L, 4L, 9L, 16L).map { now - it * 86_400_000L }, official.map { it.postedAtMillis })
+        assertEquals(listOf(false, false, true, true), official.map { it.isRead })
         assertEquals(2, notices.observeUnreadCount().first())
+        assertEquals(listOf(
+            "",
+            "記憶の出品について",
+            "新しい記憶が、棚に並びました",
+            "記憶は、失われてからでは保存できない。",
+        ), official.map { it.title })
+        assertEquals(jp.ac.memorymart.R.string.market_notice_welcome, official.first().titleWithBrand)
+
+        notices.markAllRead(NotificationScope.FOR_ME)
         assertEquals(official, notices.observeOfficial().first())
+        assertEquals(2, notices.observeUnreadCount().first())
+        val selected = official.first()
+        notices.markRead(selected.id)
+        assertEquals(selected.copy(isRead = true), notices.getOfficial(selected.id))
+        assertEquals(1, notices.observeUnreadCount().first())
         notices.markAllRead(NotificationScope.OFFICIAL)
         assertEquals(0, notices.observeUnreadCount().first())
+        assertEquals(official.map { it.copy(isRead = true) }, notices.observeOfficial().first())
     }
 
     @Test
@@ -64,17 +53,17 @@ class MarketProfileNoticesTest {
             override val currentUser = authUser
         }
         val provider = AuthCurrentUserProvider(auth, enabled = true, guestName = "あなた")
-        val posts = InMemoryPostRepository(nowMillis = now, seedMyPosts = true)
-        val postId = SamplePosts.MY_DETOUR_ID
+        val posts = InMemoryPostRepository(TestFixtures.commentFeed)
+        val postId = TestFixtures.ownPost.id
         val local = requireNotNull(posts.comments.addComment(postId, "歩いた道を覚えています。"))
 
-        authUser.value = AuthUser("uid", null, "  あさ  ")
+        authUser.value = AuthUser("uid", null, "  記録者名  ")
         posts.updateCurrentSeller(provider.observeMe().first())
         val updated = requireNotNull(posts.getPost(postId))
-        assertEquals("あさ", updated.seller.displayName)
-        assertEquals("あさ", updated.memory.recorderProfile)
-        assertEquals("あさ", posts.getSeller(local.author.id)?.displayName)
-        assertEquals("あさ", posts.comments.observeComments(postId).first().last().author.displayName)
+        assertEquals("記録者名", updated.seller.displayName)
+        assertEquals("記録者名", updated.memory.recorderProfile)
+        assertEquals("記録者名", posts.getSeller(local.author.id)?.displayName)
+        assertEquals("記録者名", posts.comments.observeComments(postId).first().last().author.displayName)
 
         authUser.value = authUser.value?.copy(displayName = " ")
         assertEquals("あなた", provider.currentMe.displayName)
@@ -86,10 +75,10 @@ class MarketProfileNoticesTest {
     }
 
     @Test
-    fun disablingDemoPostsLeavesOnlyOfficialNotices() = runBlocking {
-        val posts = InMemoryPostRepository(nowMillis = now, seedMyPosts = false)
-        val notices = InMemoryNotificationRepository(now, seedMyPosts = false)
-        assertTrue(posts.feed.value.posts.none { it.seller.isMe })
+    fun emptyLocalStoreHasNoPostsAndOnlyOfficialNoticesAreAvailable() = runBlocking {
+        val posts = InMemoryPostRepository()
+        val notices = InMemoryNotificationRepository(now)
+        assertTrue(posts.feed.value.posts.isEmpty())
         assertTrue(notices.observeForMe().first().isEmpty())
         assertEquals(2, notices.observeUnreadCount().first())
     }

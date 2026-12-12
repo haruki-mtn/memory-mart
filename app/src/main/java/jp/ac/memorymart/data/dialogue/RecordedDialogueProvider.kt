@@ -1,14 +1,13 @@
 package jp.ac.memorymart.data.dialogue
 
-import jp.ac.memorymart.domain.model.UserMemory
-import jp.ac.memorymart.domain.format.RecordedAnswers
+import jp.ac.memorymart.domain.model.Memory
 
 class RecordedDialogueProvider(
-    private val findMemory: (String) -> UserMemory?,
+    private val findMemory: (String) -> Memory?,
 ) : DialogueProvider {
     override suspend fun answer(memoryId: String, question: String): DialogueAnswer {
-        val memory = findMemory(memoryId)
+        val entry = findMemory(memoryId)?.dialogue?.firstOrNull { it.question == question }
             ?: return DialogueAnswer(text = "記録がありません。", hasRecord = false)
-        return RecordedAnswers.answer(memory, question)
+        return DialogueAnswer(entry.answer, entry.hasRecord)
     }
 }

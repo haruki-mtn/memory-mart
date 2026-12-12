@@ -56,9 +56,6 @@
     <string name="back_to_shelf">棚へ戻る</string>
 
     <string name="detail_ask">この記憶についてたずねる</string>
-    <string name="audio_demo">（デモ）</string>
-    <string name="audio_play">再生</string>
-    <string name="audio_stop">停止</string>
 
     <string name="dialogue_back">記憶に戻る</string>
     <string name="dialogue_speaker">Memory Archive</string>
@@ -294,7 +291,6 @@
     <string name="market_sold_out_info">♡ %1$d ・ %2$s</string>
     <string name="market_official">公式</string>
     <string name="market_open_seller">%1$sの出品者ページを開く</string>
-    <string name="market_seller_other">%1$sさんのほかの記憶</string>
     <string name="market_archive_other">Memory Archive（公式）のほかの記憶</string>
     <string name="market_same_category">同じ棚の記憶</string>
     <string name="market_see_all">すべて見る</string>

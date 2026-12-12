@@ -26,8 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.ui.components.MartButton
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketSellerName
 import jp.ac.memorymart.ui.home.SellerAvatar
@@ -148,7 +148,7 @@ private fun ProfileRow(title: String, onOpen: () -> Unit) {
 private fun MarketProfilePreview() {
     MemoryMartTheme {
         MarketProfileScreen(
-            SamplePosts.currentSeller, stringResource(R.string.market_profile_guest), 2, 1,
+            PreviewData.me, stringResource(R.string.market_profile_guest), 2, 1,
             {}, {}, {}, {}, {}, {},
         )
     }

@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.PackageMotif
-import jp.ac.memorymart.data.sample.SampleMemories
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 private data class ArtSlot(
@@ -276,7 +276,7 @@ private fun PreviewSoldOutArts() {
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SampleMemories.soldOutItems.forEach { item ->
+            PreviewData.soldOutItems.forEach { item ->
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     PackageIllustration(
                         category = item.category,

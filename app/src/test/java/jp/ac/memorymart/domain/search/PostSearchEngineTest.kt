@@ -1,9 +1,8 @@
 package jp.ac.memorymart.domain.search
 
 import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.data.repository.InMemoryPostRepository
 import jp.ac.memorymart.data.repository.InMemorySearchHistoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
+import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.search.PostSearchEngine
 import jp.ac.memorymart.domain.search.SearchFilter
 import jp.ac.memorymart.domain.search.SearchQueryNormalizer
@@ -22,9 +21,9 @@ class PostSearchEngineTest {
             MemoryCategory.CAN to "缶詰",
             MemoryCategory.DELIVERY to "お届け物",
         ),
-        companions = { listOfNotNull(SamplePosts.record(it.id)?.companions) },
+        companions = { if (it == TestFixtures.windowPost) listOf("友人と一緒") else emptyList() },
     )
-    private val posts = InMemoryPostRepository(nowMillis = 0L).feed.value.posts
+    private val posts = TestFixtures.searchPosts
 
     @Test
     fun normalizesWidthCaseKanaAndWhitespace() {
@@ -32,18 +31,18 @@ class PostSearchEngineTest {
     }
 
     @Test
-    fun matchesSampleQueriesAndRequiresEveryTermAcrossFields() {
+    fun matchesQueriesAndRequiresEveryTermAcrossFields() {
         fun titles(query: String) = engine.matchingPosts(posts, query).map { it.memory.title }.toSet()
 
-        assertTrue(titles("花火").containsAll(setOf("花火の夜", "川沿いの花火大会")))
-        assertTrue("出せなかった手紙" in titles("手紙"))
-        assertTrue(titles("ゆうと").size >= 2)
-        assertTrue("父の味のカレー" in titles("かれー"))
-        assertTrue("育ててくれた祖母へ" in titles("台所に明かり"))
-        assertTrue("部活帰りの冷たい一本" in titles("部活の仲間 飲み物"))
-        val combined = titles("夏 海")
+        assertEquals(setOf("朝の窓", "雨の窓", "白い手紙", "昼の食卓"), titles("窓"))
+        assertTrue("白い手紙" in titles("手紙"))
+        assertTrue(titles("記録者").size >= 2)
+        assertTrue("昼の食卓" in titles("かれー"))
+        assertTrue("白い手紙" in titles("台所に明かり"))
+        assertEquals(setOf("朝の窓"), titles("友人と一緒 飲み物"))
+        val combined = titles("朝の窓 光")
         assertTrue(combined.isNotEmpty())
-        assertEquals(titles("夏") intersect titles("海"), combined)
+        assertEquals(titles("朝の窓") intersect titles("光"), combined)
     }
 
     @Test
@@ -72,10 +71,12 @@ class PostSearchEngineTest {
     @Test
     fun historySupportsNormalizedDeduplicationRecencyAndDeletion() {
         val history = InMemorySearchHistoryRepository()
-        assertEquals(listOf("花火", "手紙"), history.history.value)
+        assertTrue(history.history.value.isEmpty())
+        history.add("窓")
+        history.add("灯り")
         history.add("カレー")
         history.add("かれー")
-        assertEquals(listOf("かれー", "花火", "手紙"), history.history.value)
+        assertEquals(listOf("かれー", "灯り", "窓"), history.history.value)
         history.remove("ｶﾚｰ")
         assertFalse("かれー" in history.history.value)
         repeat(11) { history.add(it.toString()) }

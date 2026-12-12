@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.domain.relatedMarketPosts
 import jp.ac.memorymart.ui.detail.MarketPageBar
@@ -40,6 +38,7 @@ import jp.ac.memorymart.ui.main.MarketStyle
 import jp.ac.memorymart.ui.detail.RelatedMarketRow
 import jp.ac.memorymart.ui.home.SoldOutRibbon
 import jp.ac.memorymart.ui.home.ageLabel
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
@@ -148,8 +147,8 @@ private fun SoldOutWithoutRelatedPreview() = SoldOutPreviewContent(showRelated =
 @Composable
 private fun SoldOutPreviewContent(liked: Boolean = false, showRelated: Boolean = true) {
     MemoryMartTheme {
-        val posts = SamplePosts.create(SampleMemoryRepository, 0)
-        val post = posts.first { it.isSoldOut }.let { if (liked) it.copy(likeCount = it.likeCount + 1) else it }
+        val posts = PreviewData.posts.map { it.copy(seller = PreviewData.archive, remote = null) }
+        val post = PreviewData.soldOut.let { if (liked) it.copy(likeCount = it.likeCount + 1) else it }
         SoldOutScreen(
             post = post,
             relatedPosts = if (showRelated) relatedMarketPosts(post, posts).bySeller else emptyList(),

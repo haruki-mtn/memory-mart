@@ -2,23 +2,14 @@ package jp.ac.memorymart.data.repository
 
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.sample.SampleComments
-import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class InMemoryPostRepository(
-    memoryRepository: MemoryRepository = SampleMemoryRepository,
-    nowMillis: Long = System.currentTimeMillis(),
-    seedMyPosts: Boolean = false,
-    showSamples: Boolean = true,
-) : PostRepository {
+class InMemoryPostRepository internal constructor(initialFeed: PostFeed = PostFeed(emptyList())) : PostRepository {
     override val currentSeller get() = state.value.me
 
-    private val state = MutableStateFlow(
-        if (showSamples) createFeed(memoryRepository, nowMillis, seedMyPosts) else PostFeed(emptyList()),
-    )
+    private val state = MutableStateFlow(initialFeed)
     override val feed = state.asStateFlow()
     internal val comments: CommentRepository = InMemoryCommentRepository(state)
 
@@ -55,19 +46,6 @@ class InMemoryPostRepository(
     }
 
     override suspend fun refresh() = Unit
-
-    private fun createFeed(memoryRepository: MemoryRepository, nowMillis: Long, seedMyPosts: Boolean): PostFeed {
-        val posts = SamplePosts.create(memoryRepository, nowMillis).sortedByDescending { it.postedAtMillis }
-        val demos = if (seedMyPosts) SamplePosts.createMine(nowMillis) else emptyList()
-        val demoPosts = demos.map { it.first }
-        val comments = SampleComments.create(posts, nowMillis) + SampleComments.createForMine(demoPosts, nowMillis)
-        return PostFeed(
-            posts = (posts + demoPosts).sortedByDescending { it.postedAtMillis }
-                .map { it.copy(commentCount = comments[it.id].orEmpty().size) },
-            commentsByPost = comments,
-            recordsByPost = demos.associate { (post, record) -> post.id to record },
-        )
-    }
 
     private fun MarketPost.withCurrentSeller(seller: Seller): MarketPost =
         if (this.seller.id == seller.id) {

@@ -44,8 +44,6 @@ import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.TimeAgo
 import jp.ac.memorymart.domain.format.TimeAgoUnit
 import jp.ac.memorymart.ui.components.MarketPhoto
@@ -54,6 +52,7 @@ import jp.ac.memorymart.ui.components.ShelfCardStyle
 import jp.ac.memorymart.ui.components.illustration.IllustrationState
 import jp.ac.memorymart.ui.components.illustration.PackageIllustration
 import jp.ac.memorymart.ui.components.rememberLightTick
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.LikeRed
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.main.MarketGlyph
@@ -251,7 +250,7 @@ internal fun ageLabel(age: TimeAgo): String = when (age.unit) {
 @Composable
 private fun MarketPostCardPreview() {
     MemoryMartTheme {
-        val post = SamplePosts.create(SampleMemoryRepository, 0).first()
+        val post = PreviewData.drink
         MarketPostCard(post, true, TimeAgo(TimeAgoUnit.HOUR, 2), {}, {})
     }
 }
@@ -260,7 +259,7 @@ private fun MarketPostCardPreview() {
 @Composable
 private fun SoldOutPostCardPreview() {
     MemoryMartTheme {
-        val post = SamplePosts.create(SampleMemoryRepository, 0).first { it.isSoldOut }
+        val post = PreviewData.soldOut
         MarketPostCard(post, false, TimeAgo(TimeAgoUnit.DAY, 1), {}, {})
     }
 }
@@ -269,7 +268,7 @@ private fun SoldOutPostCardPreview() {
 @Composable
 private fun SellerAvatarPreview() {
     MemoryMartTheme {
-        val seller = SamplePosts.create(SampleMemoryRepository, 0).first().seller
+        val seller = PreviewData.drink.seller
         SellerAvatar(seller)
     }
 }

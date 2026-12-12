@@ -51,11 +51,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.Comment
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SampleComments
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.CommentText
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketPageBar
@@ -297,23 +295,18 @@ private fun MarketCommentInput(
     }
 }
 
-private fun previewComments(): List<Comment> {
-    val posts = SamplePosts.create(SampleMemoryRepository, 0)
-    return SampleComments.create(posts, 0).values.first { it.size == 4 }
-}
-
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun MarketCommentRowPreview() {
     MemoryMartTheme {
-        MarketCommentRow(previewComments().first().copy(author = SamplePosts.currentSeller), 0, onDelete = {})
+        MarketCommentRow(PreviewData.comments.first().copy(author = PreviewData.me), 0, onDelete = {})
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun MarketCommentExcerptPreview() {
-    MemoryMartTheme { MarketCommentExcerpt(previewComments(), 0, {}, {}) }
+    MemoryMartTheme { MarketCommentExcerpt(PreviewData.comments, 0, {}, {}) }
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 620)
@@ -321,12 +314,12 @@ private fun MarketCommentExcerptPreview() {
 private fun MarketCommentsScreenPreview() {
     MemoryMartTheme {
         var draft by remember { mutableStateOf("") }
-        MarketCommentsScreen(previewComments(), SamplePosts.currentSeller.id, false, {}, { null }, {}, {}, draft, { draft = it })
+        MarketCommentsScreen(PreviewData.comments, PreviewData.me.id, false, {}, { null }, {}, {}, draft, { draft = it })
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun MarketCommentInputPreview() {
-    MemoryMartTheme { MarketCommentInput(previewComments().joinToString("") { it.text }.take(86), {}, {}) }
+    MemoryMartTheme { MarketCommentInput(PreviewData.comments.joinToString("") { it.text }.take(86), {}, {}) }
 }

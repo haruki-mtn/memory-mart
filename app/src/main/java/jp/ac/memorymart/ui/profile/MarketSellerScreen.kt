@@ -25,9 +25,8 @@ import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketPageBar
 import jp.ac.memorymart.ui.detail.MarketSellerName
@@ -117,7 +116,7 @@ private fun MarketSellerHeader(seller: Seller, postCount: Int, likeTotal: Int) {
 @Composable
 private fun MarketSellerHeaderPreview() {
     MemoryMartTheme {
-        val seller = SamplePosts.create(SampleMemoryRepository, 0).first { it.seller.isOfficial }.seller
+        val seller = PreviewData.archive
         MarketSellerHeader(seller, 22, 1580)
     }
 }

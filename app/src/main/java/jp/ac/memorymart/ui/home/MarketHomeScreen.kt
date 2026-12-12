@@ -58,7 +58,7 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.shelf
-import jp.ac.memorymart.data.repository.InMemoryPostRepository
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.data.repository.CloudPosts
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.data.repository.PostRepository
@@ -353,6 +353,22 @@ private fun MarketHeaderPreview() {
 @Composable
 private fun MarketHomePreview() {
     MemoryMartTheme {
-        MarketHomeRoute(remember { InMemoryPostRepository() }, {}, {}, modifier = Modifier.fillMaxSize())
+        MarketHomeScreen(
+            posts = PreviewData.posts + PreviewData.soldOut,
+            likedIds = emptySet(),
+            category = null,
+            gridState = rememberLazyGridState(),
+            headerState = rememberTopAppBarState(),
+            nowMillis = PreviewData.drink.postedAtMillis,
+            refreshing = false,
+            status = PostLoadStatus.Ready,
+            refreshError = null,
+            onSearch = {},
+            onCategorySelected = {},
+            onOpenPost = {},
+            onToggleLike = {},
+            onRefresh = {},
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

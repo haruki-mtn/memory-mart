@@ -45,13 +45,12 @@ import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.TimeAgo
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.domain.format.TimeAgoUnit
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.rememberLightTick
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.LikeRed
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
@@ -303,7 +302,7 @@ internal fun RelatedMarketRow(
 @Composable
 private fun MarketDetailInfoPreview() {
     MemoryMartTheme {
-        val post = SamplePosts.create(SampleMemoryRepository, 0).first()
+        val post = PreviewData.drink
         MarketDetailInfo(post.copy(commentCount = 3), stringResource(R.string.market_category_drink), TimeAgo(TimeAgoUnit.HOUR, 2))
     }
 }
@@ -312,8 +311,8 @@ private fun MarketDetailInfoPreview() {
 @Composable
 private fun MarketDetailBarPreview() {
     MemoryMartTheme {
-        val post = SamplePosts.create(SampleMemoryRepository, 0).first()
-        MarketDetailBar(post.copy(commentCount = 3), true, {}, {}, {})
+        val post = PreviewData.drink
+        MarketDetailBar(post.copy(commentCount = 3, remote = null), true, {}, {}, {})
     }
 }
 
@@ -321,7 +320,7 @@ private fun MarketDetailBarPreview() {
 @Composable
 private fun MarketSellerBlockPreview() {
     MemoryMartTheme {
-        val seller = SamplePosts.create(SampleMemoryRepository, 0).first { it.seller.isOfficial }.seller
+        val seller = PreviewData.archive
         MarketSellerBlock(seller) {}
     }
 }
@@ -330,7 +329,7 @@ private fun MarketSellerBlockPreview() {
 @Composable
 private fun RelatedMarketRowPreview() {
     MemoryMartTheme {
-        val posts = SamplePosts.create(SampleMemoryRepository, 0).take(4)
+        val posts = PreviewData.posts
         RelatedMarketRow(stringResource(R.string.market_same_category), posts, emptySet(), 0, {}, {})
     }
 }

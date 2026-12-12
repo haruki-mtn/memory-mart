@@ -50,7 +50,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.data.repository.InMemoryPostRepository
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.ui.home.PostReadMessage
 import jp.ac.memorymart.domain.search.SearchFilter
@@ -287,6 +287,6 @@ private fun SearchEmptyResultsPreview() = MemoryMartTheme { SearchEmptyResults(t
 @Preview(showBackground = true, widthDp = 360, heightDp = 480)
 @Composable
 private fun SearchResultsGridPreview() = MemoryMartTheme {
-    val results = remember { InMemoryPostRepository().feed.value.posts.take(2) }
+    val results = remember { PreviewData.posts.take(2) }
     SearchResultsGrid(SearchUiState(results = results), rememberLazyGridState(), {}, {})
 }

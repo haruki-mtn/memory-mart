@@ -6,8 +6,7 @@ import jp.ac.memorymart.domain.model.DeliveryInfo
 import jp.ac.memorymart.domain.model.DeliveryStatus
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.data.sample.SampleMemories
-import jp.ac.memorymart.data.sample.SamplePosts
+import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.ListingReceipt
 import jp.ac.memorymart.domain.format.ListingReceiptFormatter
 import jp.ac.memorymart.domain.format.ListingReceiptText
@@ -19,8 +18,8 @@ import org.junit.Test
 class ListingReceiptFormatterTest {
     private val post = MarketPost(
         id = "test",
-        seller = SamplePosts.currentSeller.copy(displayName = ""),
-        memory = SampleMemories.all.first { it.id == SampleMemories.ID_SUMMER_SEA },
+        seller = TestFixtures.me.copy(displayName = ""),
+        memory = TestFixtures.memory,
         likeCount = 0,
         commentCount = 0,
         postedAtMillis = Instant.parse("2024-02-28T18:07:00Z").toEpochMilli(),

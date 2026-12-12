@@ -2,7 +2,6 @@ package jp.ac.memorymart.data.repository
 
 import jp.ac.memorymart.domain.model.AppNotification
 import jp.ac.memorymart.domain.model.NotificationScope
-import jp.ac.memorymart.data.sample.SampleNotifications
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,14 +17,8 @@ internal interface NotificationRepository {
     fun markAllRead(scope: NotificationScope)
 }
 
-internal class InMemoryNotificationRepository(
-    nowMillis: Long,
-    seedMyPosts: Boolean,
-    showSampleNotices: Boolean = true,
-) : NotificationRepository {
-    private val state = MutableStateFlow(SampleNotifications.create(nowMillis, seedMyPosts).filter {
-        showSampleNotices || it.kind in NotificationScope.OFFICIAL.kinds
-    })
+internal class InMemoryNotificationRepository(nowMillis: Long) : NotificationRepository {
+    private val state = MutableStateFlow(OfficialNotices.create(nowMillis))
 
     override fun observeForMe() = observe(NotificationScope.FOR_ME)
     override fun observeOfficial() = observe(NotificationScope.OFFICIAL)

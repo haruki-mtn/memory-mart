@@ -33,12 +33,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.RemotePostInfo
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.ui.components.MarketPostPhotoGallery
 import jp.ac.memorymart.ui.shelf.titleRes
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.home.ageLabel
 import jp.ac.memorymart.ui.home.MarketPostIllustration
@@ -158,12 +156,6 @@ private fun RemoteDetailField(label: String, value: String) {
 @Preview(showBackground = true)
 @Composable
 private fun RemotePostDetailPreview() {
-    val sample = SamplePosts.create(SampleMemoryRepository, 0).first()
-    val post = sample.copy(
-        likeCount = 0,
-        remote = RemotePostInfo(
-            sample.memory.category, null, 2026, sample.memory.containsNote, false, false, 0L, isMine = true,
-        ),
-    )
+    val post = PreviewData.can
     MemoryMartTheme { RemotePostDetail(post, false, {}, {}, {}, stringResource(R.string.auth_back)) }
 }

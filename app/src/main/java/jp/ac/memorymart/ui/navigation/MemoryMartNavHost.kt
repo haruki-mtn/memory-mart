@@ -210,7 +210,6 @@ fun MemoryMartApp(session: SessionViewModel) {
                         posts = AppGraph.posts,
                         navController = navController,
                         backLabel = stringResource(backLabelRes),
-                        onTouchOfficial = session::touch,
                         onDeleted = {
                             if (navController.currentBackStackEntry == entry) {
                                 navController.popBackStack()
@@ -243,7 +242,7 @@ fun MemoryMartApp(session: SessionViewModel) {
                             }
                             AiDialogueRoute(
                                 memory = post.toMemory(),
-                                provider = if (post.seller.isOfficial) AppGraph.dialogueProvider else AppGraph.marketDialogue,
+                                provider = AppGraph.marketDialogue,
                                 onBack = { navController.popBackStack() },
                                 owner = owner,
                             )

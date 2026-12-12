@@ -29,17 +29,10 @@ import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.data.repository.CommentRepository
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.PostLoadStatus
-import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.domain.relatedMarketPosts
-import jp.ac.memorymart.domain.model.toMemory
-import jp.ac.memorymart.ui.detail.MemoryDetailScreen
 import jp.ac.memorymart.ui.detail.MissingMemoryScreen
-import jp.ac.memorymart.ui.comments.MarketCommentExcerpt
 import jp.ac.memorymart.ui.comments.MarketCommentsScreen
-import jp.ac.memorymart.ui.detail.MarketDetailBar
-import jp.ac.memorymart.ui.detail.MarketDetailInfo
 import jp.ac.memorymart.ui.detail.MarketPageBar
-import jp.ac.memorymart.ui.detail.MarketSellerBlock
 import jp.ac.memorymart.ui.home.PostReadMessage
 import jp.ac.memorymart.ui.detail.RemotePostDetail
 import kotlinx.coroutines.launch
@@ -48,8 +41,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import jp.ac.memorymart.ui.profile.MarketSellerScreen
 import jp.ac.memorymart.ui.detail.RelatedMarketRow
 import jp.ac.memorymart.ui.detail.rememberMarketTime
-import jp.ac.memorymart.ui.shelf.chipRes
-import jp.ac.memorymart.ui.shelf.titleRes
 import jp.ac.memorymart.ui.soldout.SoldOutScreen
 
 internal fun NavHostController.openMarketPost(post: MarketPost) {
@@ -145,7 +136,6 @@ internal fun MarketPostDetailRoute(
     posts: PostRepository,
     navController: NavHostController,
     backLabel: String,
-    onTouchOfficial: (String) -> Unit,
     onDeleted: () -> Unit,
 ) {
     val feed by posts.feed.collectAsStateWithLifecycle()
@@ -161,85 +151,30 @@ internal fun MarketPostDetailRoute(
         else MarketMissingDetail(feed.status, posts, back, backLabel)
         return
     }
-    if (post.remote != null) {
-        key(post.remote.sessionRevision) {
-            val related = remember(post, feed.posts) { relatedMarketPosts(post, feed.posts).byCategory }
-            val now = rememberMarketTime()
-            RemotePostDetail(
-                post, id in feed.likedIds, { posts.toggleLike(id) },
-                { navController.navigate(Routes.dialogue(id)) }, back, backLabel,
-                deleting = deleteState == PostDeletion.Deleting,
-                deleteFailed = deleteState == PostDeletion.Failed,
-                onDelete = { deletion.delete(posts, id) },
-            ) {
-                RelatedMarketRow(
-                    title = stringResource(R.string.market_same_category),
-                    posts = related,
-                    likedIds = feed.likedIds,
-                    nowMillis = now,
-                    onOpen = navController::openMarketPost,
-                    onLike = posts::toggleLike,
-                )
-            }
-        }
+    if (post.remote == null) {
+        MissingMemoryScreen(onBack = back, backLabel = backLabel)
         return
     }
-    if (post.seller.isOfficial) {
-        LaunchedEffect(id) { onTouchOfficial(id) }
-    }
-    val comments = feed.commentsByPost[id].orEmpty()
-    val nowMillis = rememberMarketTime()
-    val related = remember(post, feed.posts) { relatedMarketPosts(post, feed.posts) }
-    val openSeller: () -> Unit = { navController.navigate(Routes.seller(post.seller.id)) }
-    val openComments: () -> Unit = { navController.navigate(Routes.comments(id)) }
-    val ask: () -> Unit = { navController.navigate(Routes.dialogue(id)) }
-    MemoryDetailScreen(
-        memory = post.toMemory(),
-        marketPost = post,
-        categoryLabel = stringResource(post.memory.category.titleRes()),
-        onAsk = ask,
-        onBack = back,
-        topBar = { MarketPageBar(title = post.memory.title, onBack = back, backDescription = backLabel) },
-        bottomBar = {
-            MarketDetailBar(
-                post, id in feed.likedIds, { posts.toggleLike(id) }, openComments, ask,
-            )
-        },
-        belowTitle = {
-            MarketDetailInfo(
-                post,
-                stringResource(post.memory.category.chipRes()),
-                TimeAgoFormatter.format(post.postedAtMillis, nowMillis),
-            )
-        },
-        afterIngredients = {
-            MarketSellerBlock(post.seller, openSeller)
-            MarketCommentExcerpt(comments, nowMillis, onSeeAll = openComments) {
-                navController.navigate(Routes.comments(id, focusInput = true))
-            }
-            RelatedMarketRow(
-                title = if (post.seller.isOfficial) {
-                    stringResource(R.string.market_archive_other)
-                } else {
-                    stringResource(R.string.market_seller_other, post.seller.displayName)
-                },
-                posts = related.bySeller,
-                likedIds = feed.likedIds,
-                nowMillis = nowMillis,
-                onOpen = navController::openMarketPost,
-                onLike = posts::toggleLike,
-                onSeeAll = openSeller,
-            )
+    key(post.remote.sessionRevision) {
+        val related = remember(post, feed.posts) { relatedMarketPosts(post, feed.posts).byCategory }
+        val now = rememberMarketTime()
+        RemotePostDetail(
+            post, id in feed.likedIds, { posts.toggleLike(id) },
+            { navController.navigate(Routes.dialogue(id)) }, back, backLabel,
+            deleting = deleteState == PostDeletion.Deleting,
+            deleteFailed = deleteState == PostDeletion.Failed,
+            onDelete = { deletion.delete(posts, id) },
+        ) {
             RelatedMarketRow(
                 title = stringResource(R.string.market_same_category),
-                posts = related.byCategory,
+                posts = related,
                 likedIds = feed.likedIds,
-                nowMillis = nowMillis,
+                nowMillis = now,
                 onOpen = navController::openMarketPost,
                 onLike = posts::toggleLike,
             )
-        },
-    )
+        }
+    }
 }
 
 @Composable

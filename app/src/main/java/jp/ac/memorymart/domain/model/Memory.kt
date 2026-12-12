@@ -78,11 +78,6 @@ data class Memory(
     val letterBody: String? = null,
     /** お届け物の伝票。DELIVERY の記憶だけが持つ。 */
     val delivery: DeliveryInfo? = null,
-    /**
-     * 音声の content URI。初期版は null（音は出さない）。
-     * TODO: 本物の音声に差し替えるときは、ここに URI を入れる。
-     */
-    val audioUri: String? = null,
 )
 
 data class SoldOutItem(

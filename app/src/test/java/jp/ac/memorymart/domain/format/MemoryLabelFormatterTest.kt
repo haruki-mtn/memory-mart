@@ -1,7 +1,7 @@
 package jp.ac.memorymart.domain.format
 
 import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.data.sample.SampleMemories
+import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.MemoryLabelFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,22 +12,22 @@ class MemoryLabelFormatterTest {
     @Test
     fun ingredientsJoinRecordedElementsAndAppendTheRecordedFeeling() {
         val format = "（一部に%1\$sを含む）"
-        SampleMemories.all.forEach { memory ->
+        listOf(TestFixtures.memory, TestFixtures.letter).forEach { memory ->
             assertEquals(
                 memory.ingredients.joinToString("、") + "（一部に${memory.containsNote}を含む）",
                 MemoryLabelFormatter.ingredientsText(memory, format),
             )
         }
-        val sea = SampleMemories.all.first { it.id == SampleMemories.ID_SUMMER_SEA }
+        val window = TestFixtures.memory
         assertEquals(
-            "夏休み、友人二人、海、日差し（一部に名残惜しさを含む）",
-            MemoryLabelFormatter.ingredientsText(sea, format),
+            "窓、光（一部に穏やかを含む）",
+            MemoryLabelFormatter.ingredientsText(window, format),
         )
     }
 
     @Test
     fun contentVolumeCountsRecordedTextAndOmitsMissingMedia() {
-        SampleMemories.all.forEach { memory ->
+        listOf(TestFixtures.memory, TestFixtures.letter).forEach { memory ->
             val text = MemoryLabelFormatter.contentVolumeText(memory)
             val expectedChars = countable(memory.summary) +
                 countable(memory.background) +
@@ -44,9 +44,9 @@ class MemoryLabelFormatterTest {
                 assertTrue(text.contains("／音声1点"))
             }
         }
-        val unspoken = SampleMemories.all.first { it.id == SampleMemories.ID_UNSPOKEN }
+        val unspoken = TestFixtures.memory.copy(audioCaption = null)
         assertFalse(MemoryLabelFormatter.contentVolumeText(unspoken).contains("音声"))
-        val letter = SampleMemories.all.first { it.id == SampleMemories.ID_TO_FUTURE }
+        val letter = TestFixtures.letter
         val letterVolume = MemoryLabelFormatter.contentVolumeText(letter)
         assertFalse(letterVolume.contains("／"))
         assertTrue(letterVolume.endsWith("文字"))
@@ -54,7 +54,7 @@ class MemoryLabelFormatterTest {
 
     @Test
     fun rewritingTheRecordChangesTheVolume() {
-        val original = SampleMemories.all.first { it.id == SampleMemories.ID_SUMMER_SEA }
+        val original = TestFixtures.memory
         val rewritten = original.copy(summary = original.summary + "もう一文。")
         assertTrue(
             MemoryLabelFormatter.contentVolumeText(original) !=

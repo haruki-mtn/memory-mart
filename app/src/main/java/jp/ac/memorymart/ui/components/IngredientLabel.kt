@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.Memory
-import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.domain.format.MemoryLabelFormatter
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable
@@ -123,12 +123,12 @@ private fun LabelLine(name: String, value: String) {
     )
 }
 
-@Preview(showBackground = true, widthDp = 360, name = "成分表示・写真と音声")
+@Preview(showBackground = true, widthDp = 360, name = "成分表示・音声")
 @Composable
 private fun IngredientLabelPreview() {
     MemoryMartTheme {
         IngredientLabel(
-            memory = SampleMemories.all.first { it.id == SampleMemories.ID_SUMMER_SEA },
+            memory = PreviewData.drink.memory,
             modifier = Modifier.padding(24.dp),
         )
     }
@@ -139,7 +139,7 @@ private fun IngredientLabelPreview() {
 private fun IngredientLabelLetterPreview() {
     MemoryMartTheme {
         IngredientLabel(
-            memory = SampleMemories.all.first { it.id == SampleMemories.ID_TO_FUTURE },
+            memory = PreviewData.letter,
             modifier = Modifier.padding(24.dp),
         )
     }

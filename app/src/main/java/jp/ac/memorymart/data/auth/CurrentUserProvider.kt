@@ -1,7 +1,6 @@
 package jp.ac.memorymart.data.auth
 
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -22,6 +21,9 @@ internal class AuthCurrentUserProvider(
 
     private fun sellerFor(user: AuthUser?): Seller {
         val name = user?.displayName?.takeIf { enabled }?.trim()?.takeIf { it.isNotEmpty() }
-        return SamplePosts.currentSeller.copy(displayName = name ?: guestName)
+        return currentUserSeller(name ?: guestName)
     }
 }
+
+internal fun currentUserSeller(displayName: String = "あなた"): Seller =
+    Seller("me", displayName, "", isMe = true)

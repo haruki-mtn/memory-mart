@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.domain.format.CommentText
+import jp.ac.memorymart.TestFixtures
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -11,30 +11,8 @@ import org.junit.Test
 
 class InMemoryCommentRepositoryTest {
     @Test
-    fun sampleCountsComeFromChronologicalCommentsOn18Posts() = runBlocking {
-        val now = 1_785_000_000_000L
-        val repository = InMemoryPostRepository(nowMillis = now)
-        var commentedPosts = 0
-        repository.feed.value.posts.forEach { post ->
-            val comments = repository.comments.observeComments(post.id).first()
-            assertEquals(comments.size, post.commentCount)
-            if (comments.isNotEmpty()) {
-                commentedPosts++
-                assertTrue(!post.isSoldOut && comments.size in 1..4)
-                assertEquals(comments.sortedBy { it.postedAtMillis }, comments)
-                assertTrue(comments.all {
-                    !it.author.isOfficial && !it.author.isMe &&
-                        it.postedAtMillis in (post.postedAtMillis + 1) until now &&
-                        CommentText.length(it.text) <= 60
-                })
-            }
-        }
-        assertEquals(18, commentedPosts)
-    }
-
-    @Test
     fun onlyOwnCommentsCanBeDeletedAndCountsStayInSyncWithLikes() = runBlocking {
-        val repository = InMemoryPostRepository()
+        val repository = InMemoryPostRepository(TestFixtures.commentFeed)
         val post = repository.feed.value.posts.first { it.commentCount > 0 }
         val comments = repository.comments.observeComments(post.id)
         val original = comments.first()
@@ -59,7 +37,7 @@ class InMemoryCommentRepositoryTest {
 
     @Test
     fun rejectsBlankLongAndSoldOutComments() {
-        val repository = InMemoryPostRepository()
+        val repository = InMemoryPostRepository(TestFixtures.commentFeed)
         val post = repository.feed.value.posts.first { !it.isSoldOut }
         val soldOut = repository.feed.value.posts.first { it.isSoldOut }
 

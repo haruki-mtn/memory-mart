@@ -45,9 +45,9 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.AppNotification
 import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.domain.model.NotificationScope
-import jp.ac.memorymart.data.sample.SampleNotifications
 import jp.ac.memorymart.domain.format.NotificationFormatter
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.LikeRed
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketPageBar
@@ -194,14 +194,12 @@ private fun noticeTitle(notice: AppNotification): String {
 @Composable
 private fun MarketNoticesPreview() {
     MemoryMartTheme {
-        val (official, forMe) = SampleNotifications.create(System.currentTimeMillis(), true)
-            .partition { it.kind == NotificationKind.OFFICIAL }
-        MarketNoticesScreen(forMe, official, {}, {})
+        MarketNoticesScreen(listOf(PreviewData.personalNotice), listOf(PreviewData.officialNotice), {}, {})
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun MarketNoticeDetailPreview() {
-    MemoryMartTheme { MarketNoticeDetailScreen(SampleNotifications.create(0, false).first(), onBack = {}) }
+    MemoryMartTheme { MarketNoticeDetailScreen(PreviewData.officialNotice, onBack = {}) }
 }

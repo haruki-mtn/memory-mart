@@ -4,7 +4,7 @@ import jp.ac.memorymart.domain.model.UserMemory
 import jp.ac.memorymart.domain.model.Comment
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.data.sample.SamplePosts
+import jp.ac.memorymart.data.auth.currentUserSeller
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -14,7 +14,7 @@ data class PostFeed(
     val likedIds: Set<String> = emptySet(),
     internal val commentsByPost: Map<String, List<Comment>> = emptyMap(),
     internal val recordsByPost: Map<String, UserMemory> = emptyMap(),
-    internal val me: Seller = SamplePosts.currentSeller,
+    internal val me: Seller = currentUserSeller(),
     val status: PostLoadStatus = PostLoadStatus.Ready,
     val refreshError: PostLoadStatus? = null,
     val sessionRevision: Long = 0,

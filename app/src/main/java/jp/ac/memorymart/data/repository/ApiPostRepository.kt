@@ -8,6 +8,7 @@ import jp.ac.memorymart.data.api.MemoryApiException
 import jp.ac.memorymart.data.api.MemoryLinks
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.Seller
 import java.time.Instant
 import jp.ac.memorymart.data.mapper.ApiPostLabels
 import jp.ac.memorymart.domain.post.PostCategoryChoice
@@ -121,15 +122,13 @@ internal class ApiPostRepository(
 
     override fun getPost(id: String): MarketPost? {
         val snapshot = feed.value
-        return local.getPost(id) ?: if (activeRevision == revision.value) {
+        return if (activeRevision == revision.value) {
             snapshot.posts.firstOrNull { it.id == id } ?: snapshot.searchedPosts[id]
         } else null
     }
 
     override fun toggleLike(postId: String) {
-        if (local.getPost(postId) != null) {
-            local.toggleLike(postId)
-        } else if (getPost(postId)?.remote != null) {
+        if (getPost(postId)?.remote != null) {
             likedIds = if (postId in likedIds) likedIds - postId else likedIds + postId
             publish()
         }
@@ -193,7 +192,7 @@ internal class ApiPostRepository(
         val visible = items.filterNot { it.memoryId in deleted || it.memoryId in incomplete }
         searched = searched + visible.associateBy { it.memoryId }
         publish()
-        return serverPosts(visible, local.feed.value)
+        return serverPosts(visible, local.currentSeller)
     }
 
     override suspend fun links(post: MarketPost, previous: MemoryLinks?): MemoryLinks {
@@ -334,20 +333,19 @@ internal class ApiPostRepository(
         if (activeRevision != revision.value) return
         val localFeed = local.feed.value
         state.value = localFeed.copy(
-            posts = localFeed.posts + serverPosts(verified.values + remote, localFeed),
+            posts = serverPosts(verified.values + remote, localFeed.me),
             mutationVersion = mutationVersion,
-            likedIds = localFeed.likedIds + likedIds,
+            likedIds = likedIds,
             status = status,
             refreshError = refreshError,
             sessionRevision = activeRevision,
-            searchedPosts = serverPosts(searched.values, localFeed).associateBy { it.id },
+            searchedPosts = serverPosts(searched.values, localFeed.me).associateBy { it.id },
         )
     }
 
-    private fun serverPosts(items: Collection<ApiMemory>, localFeed: PostFeed): List<MarketPost> {
-        val localIds = localFeed.posts.mapTo(hashSetOf()) { it.id }
-        return items.distinctBy { it.memoryId }.filterNot { it.memoryId in localIds }.map {
-            val post = it.toMarketPost(categories, localFeed.me, labels, activeRevision)
+    private fun serverPosts(items: Collection<ApiMemory>, seller: Seller): List<MarketPost> {
+        return items.distinctBy { it.memoryId }.map {
+            val post = it.toMarketPost(categories, seller, labels, activeRevision)
             post.copy(likeCount = if (post.id in likedIds) 1 else 0)
         }.sortedByDescending { it.postedAtMillis }
     }

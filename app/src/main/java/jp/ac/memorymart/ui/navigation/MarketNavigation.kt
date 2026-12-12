@@ -23,7 +23,6 @@ import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.data.repository.NotificationRepository
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.SearchHistoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.domain.search.PostSearchEngine
 import jp.ac.memorymart.ui.home.MarketHomeRoute
 import jp.ac.memorymart.ui.notice.MarketNoticesScreen
@@ -174,7 +173,7 @@ internal fun NavGraphBuilder.marketGraph(
 
 private fun recordedCompanions(post: MarketPost, posts: PostRepository): List<String> {
     if (!post.seller.isOfficial) {
-        return listOfNotNull((posts.getRecord(post.id) ?: SamplePosts.record(post.id))?.companions)
+        return listOfNotNull(posts.getRecord(post.id)?.companions)
     }
     return post.memory.dialogue
         .filter { it.hasRecord && companionQuestion.containsMatchIn(it.question) }

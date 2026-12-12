@@ -32,13 +32,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.dialogue.DialogueProvider
 import jp.ac.memorymart.domain.model.Memory
-import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.ui.components.ArchiveBubble
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.MartTextButton
 import jp.ac.memorymart.ui.components.VisitorBubble
 import jp.ac.memorymart.ui.components.rememberLightTick
 import jp.ac.memorymart.ui.detail.MarketPageBar
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
@@ -168,16 +168,16 @@ fun AiDialogueScreen(
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "対話")
 @Composable
 private fun AiDialoguePreview() {
-    val memory = SampleMemories.all.first()
+    val memory = PreviewData.drink.memory
     MemoryMartTheme {
         AiDialogueScreen(
             state = DialogueUiState(
                 memoryTitle = memory.title,
                 lines = listOf(
-                    DialogueLine.Visitor(id = 1, text = memory.dialogue[2].question),
+                    DialogueLine.Visitor(id = 1, text = memory.dialogue[1].question),
                     DialogueLine.Archive(
                         id = 2,
-                        text = memory.dialogue[2].answer,
+                        text = memory.dialogue[1].answer,
                         hasRecord = false,
                     ),
                 ),

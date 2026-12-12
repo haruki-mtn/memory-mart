@@ -5,7 +5,7 @@ import jp.ac.memorymart.domain.model.toMemory
 import jp.ac.memorymart.domain.model.DeliveryStatus
 import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.PackageMotif
-import jp.ac.memorymart.data.sample.SampleMemories
+import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.MemoryLabelFormatter
 import jp.ac.memorymart.domain.format.RecordedAnswers
 import jp.ac.memorymart.domain.format.RecordNumbers
@@ -93,8 +93,8 @@ class Phase2MemoryTest {
     @Test
     fun ingredientsOmitTheContainsNoteWhenItIsBlank() {
         val format = "（一部に%1\$sを含む）"
-        val sea = SampleMemories.all.first { it.id == SampleMemories.ID_SUMMER_SEA }
-        val blank = sea.copy(containsNote = "", ingredients = emptyList())
+        val memory = TestFixtures.memory
+        val blank = memory.copy(containsNote = "", ingredients = emptyList())
         assertEquals("", MemoryLabelFormatter.ingredientsText(blank, format))
         assertEquals("海", MemoryLabelFormatter.ingredientsText(blank.copy(ingredients = listOf("海")), format))
     }

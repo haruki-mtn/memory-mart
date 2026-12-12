@@ -38,11 +38,7 @@ import jp.ac.memorymart.domain.model.DeliveryInfo
 import jp.ac.memorymart.domain.model.DeliveryStatus
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Memory
-import jp.ac.memorymart.data.repository.SampleMemoryRepository
-import jp.ac.memorymart.data.sample.SampleMemories
-import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.ui.components.AccentQuote
-import jp.ac.memorymart.ui.components.AudioPlaceholder
 import jp.ac.memorymart.ui.components.IngredientLabel
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.MarketPostPhotoGallery
@@ -51,11 +47,12 @@ import jp.ac.memorymart.ui.components.PhotoGallery
 import jp.ac.memorymart.ui.components.dashedRoundBorder
 import jp.ac.memorymart.ui.components.illustration.IllustrationState
 import jp.ac.memorymart.ui.components.illustration.PackageIllustration
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable
-fun MemoryDetailScreen(
+private fun MemoryDetailScreen(
     memory: Memory,
     categoryLabel: String,
     onAsk: () -> Unit,
@@ -68,6 +65,7 @@ fun MemoryDetailScreen(
     belowTitle: @Composable () -> Unit = {},
     afterIngredients: @Composable () -> Unit = {},
     marketPost: MarketPost? = null,
+    audioContent: @Composable () -> Unit = {},
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete && onDelete != null) {
@@ -182,14 +180,7 @@ fun MemoryDetailScreen(
                 LetterCard(text = letter)
             }
             if (marketPost == null) PhotoGallery(photos = memory.photos)
-            if (memory.audioCaption != null) {
-                AudioPlaceholder(
-                    caption = memory.audioCaption,
-                    enabled = true,
-                    showDemoLabel = true,
-                    audioUri = memory.audioUri,
-                )
-            }
+            audioContent()
             if (memory.background.isNotBlank()) {
                 AccentQuote(
                     text = memory.background,
@@ -371,13 +362,19 @@ fun MissingMemoryScreen(
 @Composable
 private fun MemoryDetailPreview() {
     MemoryMartTheme {
-        val post = SamplePosts.create(SampleMemoryRepository, 0).first()
+        val post = PreviewData.drink
         MemoryDetailScreen(
             memory = post.memory,
             marketPost = post,
             categoryLabel = stringResource(R.string.category_drink),
             onAsk = {},
             onBack = {},
+            audioContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(post.memory.audioCaption.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                    MartButton(stringResource(R.string.api_audio_play), onClick = {})
+                }
+            },
         )
     }
 }
@@ -387,7 +384,7 @@ private fun MemoryDetailPreview() {
 private fun DeliveryDetailPreview() {
     MemoryMartTheme {
         MemoryDetailScreen(
-            memory = SampleMemories.all.first { it.id == SampleMemories.ID_TO_FUTURE },
+            memory = PreviewData.letter,
             categoryLabel = stringResource(R.string.category_delivery),
             onAsk = {},
             onBack = {},
@@ -400,7 +397,7 @@ private fun DeliveryDetailPreview() {
 private fun UnsentDeliveryDetailPreview() {
     MemoryMartTheme {
         MemoryDetailScreen(
-            memory = SampleMemories.all.first { it.id == SampleMemories.ID_UNSENT },
+            memory = PreviewData.undelivered,
             categoryLabel = stringResource(R.string.category_delivery),
             onAsk = {},
             onBack = {},
