@@ -1,14 +1,14 @@
 package jp.ac.memorymart.data.sample
 
-import jp.ac.memorymart.data.memory.UserMemory
-import jp.ac.memorymart.data.memory.toMemory
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.Memory
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.MemoryCategory.*
-import jp.ac.memorymart.data.model.PackageMotif
-import jp.ac.memorymart.data.model.PackageMotif.*
-import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.domain.model.UserMemory
+import jp.ac.memorymart.domain.model.toMemory
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.Memory
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.MemoryCategory.*
+import jp.ac.memorymart.domain.model.PackageMotif
+import jp.ac.memorymart.domain.model.PackageMotif.*
+import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.data.repository.MemoryRepository
 
 object SamplePosts {

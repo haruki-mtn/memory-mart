@@ -31,14 +31,14 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.dialogue.DialogueProvider
-import jp.ac.memorymart.data.model.Memory
+import jp.ac.memorymart.domain.model.Memory
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.ui.components.ArchiveBubble
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.MartTextButton
 import jp.ac.memorymart.ui.components.VisitorBubble
 import jp.ac.memorymart.ui.components.rememberLightTick
-import jp.ac.memorymart.ui.market.MarketPageBar
+import jp.ac.memorymart.ui.detail.MarketPageBar
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

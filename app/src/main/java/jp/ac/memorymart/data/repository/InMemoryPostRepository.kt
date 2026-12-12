@@ -1,7 +1,7 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.data.sample.SampleComments
 import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.MutableStateFlow

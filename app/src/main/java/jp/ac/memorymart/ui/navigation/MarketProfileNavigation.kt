@@ -13,9 +13,9 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.data.repository.NotificationRepository
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.ui.detail.MissingMemoryScreen
-import jp.ac.memorymart.ui.market.MarketAboutScreen
-import jp.ac.memorymart.ui.market.MarketCollectionScreen
-import jp.ac.memorymart.ui.market.MarketNoticeDetailScreen
+import jp.ac.memorymart.ui.about.MarketAboutScreen
+import jp.ac.memorymart.ui.profile.MarketCollectionScreen
+import jp.ac.memorymart.ui.notice.MarketNoticeDetailScreen
 
 internal fun NavGraphBuilder.marketProfileDestinations(
     navController: NavHostController,

@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.auth
 
-import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged

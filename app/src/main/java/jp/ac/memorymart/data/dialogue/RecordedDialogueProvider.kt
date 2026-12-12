@@ -1,7 +1,7 @@
 package jp.ac.memorymart.data.dialogue
 
-import jp.ac.memorymart.data.memory.UserMemory
-import jp.ac.memorymart.domain.RecordedAnswers
+import jp.ac.memorymart.domain.model.UserMemory
+import jp.ac.memorymart.domain.format.RecordedAnswers
 
 class RecordedDialogueProvider(
     private val findMemory: (String) -> UserMemory?,

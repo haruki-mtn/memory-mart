@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageMotif
 
 enum class IllustrationState {
     STOCKED,

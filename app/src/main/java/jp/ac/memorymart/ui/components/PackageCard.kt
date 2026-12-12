@@ -24,8 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.ui.components.illustration.IllustrationState
 import jp.ac.memorymart.ui.components.illustration.PackageIllustration
 import jp.ac.memorymart.ui.theme.MartDimens

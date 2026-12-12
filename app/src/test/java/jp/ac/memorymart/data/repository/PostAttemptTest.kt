@@ -2,9 +2,9 @@ package jp.ac.memorymart.data.repository
 
 import java.io.File
 import java.io.IOException
-import jp.ac.memorymart.domain.PostCategoryChoice
-import jp.ac.memorymart.domain.PostSubmission
-import jp.ac.memorymart.domain.PostVisibility
+import jp.ac.memorymart.domain.post.PostCategoryChoice
+import jp.ac.memorymart.domain.post.PostSubmission
+import jp.ac.memorymart.domain.post.PostVisibility
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking

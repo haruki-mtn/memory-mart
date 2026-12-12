@@ -4,8 +4,8 @@ import jp.ac.memorymart.data.auth.AuthCurrentUserProvider
 import jp.ac.memorymart.data.auth.AuthRepository
 import jp.ac.memorymart.data.auth.AuthUser
 import jp.ac.memorymart.data.auth.UnavailableAuthRepository
-import jp.ac.memorymart.data.model.NotificationKind
-import jp.ac.memorymart.data.model.NotificationScope
+import jp.ac.memorymart.domain.model.NotificationKind
+import jp.ac.memorymart.domain.model.NotificationScope
 import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first

@@ -19,14 +19,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
-import jp.ac.memorymart.data.photo.PhotoStore
+import jp.ac.memorymart.data.media.PhotoStore
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.PostWriter
 import jp.ac.memorymart.ui.listingreceipt.ListingReceiptScreen
 import jp.ac.memorymart.ui.detail.MissingMemoryScreen
-import jp.ac.memorymart.ui.market.post.PostDraftRoute
-import jp.ac.memorymart.ui.market.post.PostDraftViewModel
+import jp.ac.memorymart.ui.post.PostDraftRoute
+import jp.ac.memorymart.ui.post.PostDraftViewModel
 
 private const val DRAFT_OWNER = "marketDraftOwner"
 

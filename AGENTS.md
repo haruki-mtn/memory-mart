@@ -80,6 +80,24 @@
 - `contentDescription` を意味のある文言で付ける。
 - 端末のアニメーション無効設定のときは、演出なしで最終状態にする。
 
+### Kotlin のパッケージ構成
+
+基準は `app/src/main/java/jp/ac/memorymart/`。テストは `app/src/test/java/jp/ac/memorymart/` 以下に置き、移動した対象のパッケージに合わせる。
+
+| パス | 役割 |
+|---|---|
+| `MainActivity.kt` | Manifest が参照するエントリーポイント |
+| `di/` | AppGraph と依存関係の組み立て |
+| `core/config/` | CloudConfig、MarketSettings |
+| `data/api/`、`data/auth/` | Azure API、Firebase 認証とユーザー情報 |
+| `data/dialogue/`、`data/media/`、`data/mapper/` | 対話の取得、写真の処理と保存、API 応答の変換 |
+| `data/repository/`、`data/sample/` | リポジトリの契約と実装、サンプルデータ。稼働時に参照するインメモリ実装は `data/repository/` に置く |
+| `domain/model/`、`domain/post/`、`domain/search/`、`domain/format/` | モデル、出品の入力、検索、整形と演出の計算。`RelatedMarketPosts.kt` は `domain/` 直下 |
+| `session/` | 来場者のセッションと展示モードのポリシー |
+| `ui/main/`、`ui/home/`、`ui/detail/`、`ui/post/`、`ui/search/` | メインの枠組み、ホーム、詳細、出品、検索 |
+| `ui/profile/`、`ui/notice/`、`ui/about/`、`ui/comments/` | マイページと出品者、お知らせ、アプリ紹介、コメント |
+| `ui/theme/`、`ui/components/`、`ui/navigation/`、`ui/auth/`、`ui/entrance/`、`ui/listingreceipt/`、`ui/soldout/`、`ui/shelf/`、`ui/dialogue/` | テーマ、共通部品、画面遷移、認証、入店、受付票、SOLD OUT、棚の表示、対話 |
+
 ## 6. 世界観・ビジュアルの方針
 
 - 白・ミニマル・少し SF。余白を大きく。アクセントは薄いシアン系。角丸はやや大きめ（16dp 前後）。影は使わない（または極めて弱く）。

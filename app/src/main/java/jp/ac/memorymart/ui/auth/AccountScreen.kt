@@ -37,11 +37,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
 import jp.ac.memorymart.data.auth.AuthUser
-import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.ui.components.MartButton
-import jp.ac.memorymart.ui.market.MarketPageBar
-import jp.ac.memorymart.ui.market.MarketStyle
-import jp.ac.memorymart.ui.market.SellerAvatar
+import jp.ac.memorymart.ui.detail.MarketPageBar
+import jp.ac.memorymart.ui.main.MarketStyle
+import jp.ac.memorymart.ui.home.SellerAvatar
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import kotlinx.coroutines.launch
 

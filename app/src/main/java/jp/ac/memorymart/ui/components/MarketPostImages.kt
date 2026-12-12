@@ -19,7 +19,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import java.io.File
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.MarketPost
+import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.data.api.MemoryLinks
 import jp.ac.memorymart.data.repository.CloudPosts
 import jp.ac.memorymart.data.repository.PostReadException

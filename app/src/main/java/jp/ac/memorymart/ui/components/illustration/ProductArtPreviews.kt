@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

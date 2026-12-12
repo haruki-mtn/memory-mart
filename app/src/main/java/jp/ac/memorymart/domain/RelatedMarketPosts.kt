@@ -1,7 +1,7 @@
 package jp.ac.memorymart.domain
 
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.shelf
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.shelf
 
 internal data class RelatedMarketPosts(
     val bySeller: List<MarketPost>,

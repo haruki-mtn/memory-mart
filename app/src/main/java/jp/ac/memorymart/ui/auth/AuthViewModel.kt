@@ -2,7 +2,7 @@ package jp.ac.memorymart.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import jp.ac.memorymart.data.AppGraph
+import jp.ac.memorymart.di.AppGraph
 import jp.ac.memorymart.data.auth.AuthCall
 import jp.ac.memorymart.data.auth.AuthInput
 import jp.ac.memorymart.data.auth.AuthRepository

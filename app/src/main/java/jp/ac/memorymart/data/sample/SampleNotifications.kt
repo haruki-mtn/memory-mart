@@ -1,8 +1,8 @@
 package jp.ac.memorymart.data.sample
 
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.AppNotification
-import jp.ac.memorymart.data.model.NotificationKind
+import jp.ac.memorymart.domain.model.AppNotification
+import jp.ac.memorymart.domain.model.NotificationKind
 
 internal object SampleNotifications {
     private data class Like(val postId: String, val actorId: String, val minutesAgo: Long)

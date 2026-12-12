@@ -1,5 +1,9 @@
 # マーケット版の実装記録
 
+## 現在のパッケージ構成（R17）
+
+Kotlin の構成は [AGENTS.md の「Kotlin のパッケージ構成」](../AGENTS.md#kotlin-のパッケージ構成) を参照。以降の実装履歴では、現存するファイルのパスを R17 の配置で示す。削除済みのファイル名と R16 フェーズ1時点のサイズは記録として残す。
+
 ## 現在の構成（R16 フェーズ1）
 
 - ホーム・詳細・検索・出品・削除は Repository 経由で Azure の `MemoryApi` を使う。閲覧には Firebase の匿名認証、出品にはログインが必要。`SignedInWriter` が出品の作成・写真と録音のアップロード・確認・削除を担当する。Firestore の認証に付随するユーザー情報の記録は `FirestoreUserDirectory` が担当する。
@@ -21,13 +25,13 @@
 | `data/repository/InMemoryCommentRepository.kt` | 1,985 |
 | `data/dialogue/StaticDialogueProvider.kt` | 826 |
 | `data/dialogue/RecordedDialogueProvider.kt` | 529 |
-| `domain/RecordedAnswers.kt` | 1,980 |
-| `data/memory/UserMemory.kt` | 2,475 |
+| `domain/format/RecordedAnswers.kt` | 1,980 |
+| `domain/model/UserMemory.kt` | 2,475 |
 | `ui/components/AudioPlaceholder.kt` | 4,845 |
-| `data/model/Memory.kt`（`audioUri` を含む） | 2,270 |
+| `domain/model/Memory.kt`（`audioUri` を含む） | 2,270 |
 | `ui/navigation/MarketDetailNavigation.kt`（ローカル詳細分岐） | 11,705 |
 | `ui/detail/MemoryDetailScreen.kt`（ローカル詳細） | 14,490 |
-| `data/MarketSettings.kt`（サンプル表示の設定） | 195 |
+| `core/config/MarketSettings.kt`（サンプル表示の設定） | 195 |
 | `app/src/main/res/drawable-nodpi/memory_*`（23点） | 79,390,480 |
 | `app/src/main/res/drawable-nodpi/thumb_*`（38点） | 90,865,404 |
 | `app/src/main/res/raw/keep.xml` | 198 |
@@ -40,14 +44,14 @@
 
 ## 変更ファイル
 
-- `data/model/MarketPost.kt` に `Seller` と `MarketPost` を定義。
+- `domain/model/MarketPost.kt` に `Seller` と `MarketPost` を定義。
 - `data/repository/PostRepository.kt` と `InMemoryPostRepository.kt` に投稿の状態、購読、いいね、更新を実装。
 - `data/sample/SamplePosts.kt` に投稿者と架空の記憶を収録し、サンプルリポジトリの公式20件・SOLD OUT 2件と合成。
-- `data/AppGraph.kt` でインメモリの投稿リポジトリと対話プロバイダを共有。
+- `di/AppGraph.kt` でインメモリの投稿リポジトリと対話プロバイダを共有。
 - `data/dialogue/RecordedDialogueProvider.kt` に記録の取得元を渡せるように拡張。
-- `domain/MarketMemory.kt` と `TimeAgoFormatter.kt` に記録者名の反映と相対時刻の変換を実装。
+- `domain/model/MarketMemory.kt` と `TimeAgoFormatter.kt` に記録者名の反映と相対時刻の変換を実装。
 - `ui/navigation/Routes.kt`、`MarketNavigation.kt`、`MemoryMartNavHost.kt` に入店先、タブ、既存画面へのルートを追加。
-- `ui/market/MainScaffold.kt`、`MarketHomeScreen.kt`、`MarketPostCard.kt`、`MarketIcons.kt`、`MarketStyle.kt` にマーケットの画面と部品を実装。
+- `ui/main/MainScaffold.kt`、`ui/home/MarketHomeScreen.kt`、`ui/home/MarketPostCard.kt`、`ui/main/MarketIcons.kt`、`ui/main/MarketStyle.kt` にマーケットの画面と部品を実装。
 - `ui/detail/MemoryDetailScreen.kt` と `ui/soldout/SoldOutScreen.kt` に呼び出し元から渡せる戻るボタンの文言を追加。
 - `ui/theme/Color.kt` と `res/values/strings.xml` にいいねの赤、タブ、チップ、相対時刻などの文言を追加。
 
@@ -80,10 +84,10 @@
 
 ## M2 さがす
 
-- `domain/SearchQueryNormalizer.kt` と `PostSearchEngine.kt` で、表記の正規化、AND 検索、候補、キーワード集計、絞り込み、並び替えを行う。記録年月が読み取れない記憶は年月順の末尾側、SOLD OUT はその後に並ぶ。
+- `domain/search/SearchQueryNormalizer.kt` と `PostSearchEngine.kt` で、表記の正規化、AND 検索、候補、キーワード集計、絞り込み、並び替えを行う。記録年月が読み取れない記憶は年月順の末尾側、SOLD OUT はその後に並ぶ。
 - `data/repository/SearchHistoryRepository.kt` は初期履歴2件、最大10件のインメモリ履歴を提供する。`AppGraph.kt` で共有し、プロセス終了で初期状態に戻る。
-- `ui/market/search/SearchViewModel.kt` は `query`、`mode`（LANDING／SUGGEST／RESULTS）、`filter`、`sort`、`history`、`results`、`focusRequest` を `StateFlow` で公開する。候補・キーワード・いいね済み ID と、仮の条件で件数を計算するための検索一致一覧も保持する。
-- `ui/market/search/SearchScreen.kt`、`SearchBrowse.kt`、`SearchControls.kt` に検索欄、各モードの表示、シート、プレビューを置く。絞り込みの下書きはシートを開いている間だけ保持する。画面内のスクロール位置は Compose の保存可能なスクロール状態で保持する。
+- `ui/search/SearchViewModel.kt` は `query`、`mode`（LANDING／SUGGEST／RESULTS）、`filter`、`sort`、`history`、`results`、`focusRequest` を `StateFlow` で公開する。候補・キーワード・いいね済み ID と、仮の条件で件数を計算するための検索一致一覧も保持する。
+- `ui/search/SearchScreen.kt`、`SearchBrowse.kt`、`SearchControls.kt` に検索欄、各モードの表示、シート、プレビューを置く。絞り込みの下書きはシートを開いている間だけ保持する。画面内のスクロール位置は Compose の保存可能なスクロール状態で保持する。
 - `ui/navigation/MarketNavigation.kt` はホームの検索欄をタップしたとき、ホームの `SavedStateHandle` に合図を置いて「さがす」に移動する。検索先がその合図を一度だけ取り出し、ViewModel 経由で入力欄のフォーカスを要求する。タブ切り替えには既存の `saveState`／`restoreState` を使う。`MemoryMartNavHost.kt` は検索結果から開いた詳細と SOLD OUT に戻り先の文言を渡す。
 - M1 の `MarketHomeScreen.kt` は検索欄のアクションを受け取る。`MarketPostCard.kt` は検索結果でも共用し、触覚フィードバックはホームで従来どおり有効。`MarketIcons.kt` に戻る・履歴・チェックの図案を追加。`MainScaffold.kt` では適用済みインセットを消費し、検索画面でのキーボード余白の重複を防ぐ。
 - `ShelfScreen.kt` の棚札リソースを検索タイルから参照できるようにし、`res/values/strings.xml` に検索画面の文言を追加した。`PostSearchEngineTest.kt` でサンプル検索、候補、集計、順序、SOLD OUT、履歴を確認する。
@@ -92,13 +96,13 @@
 
 ## M3 記憶詳細・コメント・出品者
 
-- `data/model/Comment.kt`、`data/repository/CommentRepository.kt`、`InMemoryCommentRepository.kt` にコメントの読み取り、追加、本人による削除を実装。
+- `domain/model/Comment.kt`、`data/repository/CommentRepository.kt`、`InMemoryCommentRepository.kt` にコメントの読み取り、追加、本人による削除を実装。
 - `data/sample/SampleComments.kt` に18件の投稿へのコメントを追加。`SamplePosts.kt` の架空の6人から投稿者を選び、投稿後からサンプル生成時点までの間にコメント時刻を設定する。
-- `data/repository/PostRepository.kt`、`InMemoryPostRepository.kt`、`data/AppGraph.kt` で投稿・いいね・コメントのインメモリ状態を共有。
-- `domain/CommentText.kt` でコメントの文字数と保存する本文を検証。`domain/RelatedMarketPosts.kt` で関連する記憶の順序、件数、重複を制御。
+- `data/repository/PostRepository.kt`、`InMemoryPostRepository.kt`、`di/AppGraph.kt` で投稿・いいね・コメントのインメモリ状態を共有。
+- `domain/format/CommentText.kt` でコメントの文字数と保存する本文を検証。`domain/RelatedMarketPosts.kt` で関連する記憶の順序、件数、重複を制御。
 - `ui/detail/MemoryDetailScreen.kt` にマーケット用の追加領域を設け、`ui/navigation/MemoryMartNavHost.kt` で投稿経由の詳細にだけ渡す。
-- `ui/market/MarketDetailComponents.kt`、`MarketCommentsScreen.kt`、`MarketSellerScreen.kt` に詳細の追加部品、コメント画面、出品者ページとプレビューを実装。
-- `ui/market/MarketPostCard.kt` のカード、相対時刻の文言、投稿者アイコンを共用。`MarketIcons.kt` にコメントと矢印の図案、`res/values/strings.xml` に表示文言を追加。
+- `ui/detail/MarketDetailComponents.kt`、`ui/comments/MarketCommentsScreen.kt`、`ui/profile/MarketSellerScreen.kt` に詳細の追加部品、コメント画面、出品者ページとプレビューを実装。
+- `ui/home/MarketPostCard.kt` のカード、相対時刻の文言、投稿者アイコンを共用。`MarketIcons.kt` にコメントと矢印の図案、`res/values/strings.xml` に表示文言を追加。
 - `ui/navigation/Routes.kt`、`MarketDetailNavigation.kt`、`MarketNavigation.kt` でルートを接続。ホームと検索結果からのカード遷移を出品者ページと関連カードでも共用する。同じ詳細ルートが連続するときも履歴に積む。
 - `app/src/test/java/jp/ac/memorymart/data/repository/InMemoryCommentRepositoryTest.kt` でサンプルの時系列・件数、いいねとの同期、削除権限、入力制限を確認する。
 
@@ -127,14 +131,14 @@
 | `memory/{id}?market=true` | 「記憶を見る」で開く詳細。本人の投稿では最下部から出品を削除できる。 |
 
 - `domain/PostDraft.kt` は文字数制限、必須項目の判定、不要な空白の除去、棚に対応する図案の初期値、重複なしのキーワード、既存の `RecordNumbers.from` での採番、`UserMemory.toMemory()` を利用した投稿変換を担当する。
-- `ui/market/post/PostDraftViewModel.kt` はフォームと写真加工状態を `StateFlow` で公開する。撮影先の URI だけを `SavedStateHandle` に保持する。フォームと投稿はプロセス内の状態として扱う。
-- `ui/market/post/PostDraftScreen.kt`、`PostDraftFields.kt`、`PostPhotoControls.kt`、`PostShelfControls.kt` は出品フォーム、入力欄、写真シート・サムネイル、棚・図案の選択と各プレビューを実装する。固定文言は `res/values/strings.xml` に置く。
+- `ui/post/PostDraftViewModel.kt` はフォームと写真加工状態を `StateFlow` で公開する。撮影先の URI だけを `SavedStateHandle` に保持する。フォームと投稿はプロセス内の状態として扱う。
+- `ui/post/PostDraftScreen.kt`、`PostDraftFields.kt`、`PostPhotoControls.kt`、`PostShelfControls.kt` は出品フォーム、入力欄、写真シート・サムネイル、棚・図案の選択と各プレビューを実装する。固定文言は `res/values/strings.xml` に置く。
 - `data/repository/PostRepository.kt` と `InMemoryPostRepository.kt` に `addPost(post, record)`、`getRecord(id)`、`deletePost(id)` を追加。本人の投稿を追加し、削除時は投稿・コメント・いいね・対話用の記録を同じ状態更新で削除してから写真ファイルも削除する。コメントは共通の `PostFeed` を参照する。
-- `data/AppGraph.kt` は新規出品の対話に `getRecord(id)` を使う。`ui/navigation/MarketNavigation.kt` は検索の同伴者項目でも同じ記録を参照する。`MainScaffold.kt` は従来の出品プレースホルダーを外した。
+- `di/AppGraph.kt` は新規出品の対話に `getRecord(id)` を使う。`ui/navigation/MarketNavigation.kt` は検索の同伴者項目でも同じ記録を参照する。`MainScaffold.kt` は従来の出品プレースホルダーを外した。
 - `ui/navigation/MarketPostNavigation.kt`、`MemoryMartNavHost.kt`、`Routes.kt`、`MarketDetailNavigation.kt` がルート、削除確認と通知をつなぐ。`MarketHomeScreen.kt` は出品完了後にカテゴリ選択を解除してフィードとヘッダーを先頭に戻す。
-- 当時の受付票画面（現在の `ui/listingreceipt/ListingReceiptScreen.kt`）に既定値付きの `viewLabelRes`、`restartLabelRes` を追加した。マーケットでは「記憶を見る」「ホームに戻る」を渡し、伝票番号に `recordNo` を使った。当時は `domain/MarketMemory.kt` で印字本文と日付を組み立てた。
-- `data/model/Memory.kt` の `MemoryPhoto` に任意の `localFile: File?` を追加。既存のリソース名は詳細で引き続き動的参照する。`ui/components/LocalPhoto.kt`、`PhotoGallery.kt` は Coil で端末内写真とフォールバックを表示する。`ui/market/MarketPostCard.kt` は新規投稿の先頭写真を正方形に切り抜いて表示し、既存のサンプルは従来どおりのイラストで表示する。
-- `data/photo/PhotoStore.kt`、`ImageProcessor.kt` は撮影先を `cacheDir/market_capture/`、加工用の一時コピーを `cacheDir/market_imports/`、加工済みを `filesDir/market_photos/<セッションID>/<UUID>.jpg` に置く。I/O スレッドで EXIF の回転・反転を反映し、長辺最大1600px、JPEG 品質85で再エンコードする。加工後のファイルに元の EXIF は引き継がない。一時コピーは加工後に削除し、以前のプロセスの加工済みファイルは次回起動時に整理する。
+- 当時の受付票画面（現在の `ui/listingreceipt/ListingReceiptScreen.kt`）に既定値付きの `viewLabelRes`、`restartLabelRes` を追加した。マーケットでは「記憶を見る」「ホームに戻る」を渡し、伝票番号に `recordNo` を使った。当時は `domain/model/MarketMemory.kt` で印字本文と日付を組み立てた。
+- `domain/model/Memory.kt` の `MemoryPhoto` に任意の `localFile: File?` を追加。既存のリソース名は詳細で引き続き動的参照する。`ui/components/LocalPhoto.kt`、`PhotoGallery.kt` は Coil で端末内写真とフォールバックを表示する。`ui/home/MarketPostCard.kt` は新規投稿の先頭写真を正方形に切り抜いて表示し、既存のサンプルは従来どおりのイラストで表示する。
+- `data/media/PhotoStore.kt`、`ImageProcessor.kt` は撮影先を `cacheDir/market_capture/`、加工用の一時コピーを `cacheDir/market_imports/`、加工済みを `filesDir/market_photos/<セッションID>/<UUID>.jpg` に置く。I/O スレッドで EXIF の回転・反転を反映し、長辺最大1600px、JPEG 品質85で再エンコードする。加工後のファイルに元の EXIF は引き継がない。一時コピーは加工後に削除し、以前のプロセスの加工済みファイルは次回起動時に整理する。
 - `AndroidManifest.xml` と `res/xml/file_paths.xml` に `${applicationId}.fileprovider` と `IMAGE_CAPTURE` の `<queries>` を追加。`backup_rules.xml`、`data_extraction_rules.xml` は端末内写真をバックアップ・端末移行から除外する。
 - `gradle/libs.versions.toml`、`app/build.gradle.kts` に Coil Compose 3.3.0、androidx.exifinterface 1.4.2 を追加し、`AGENTS.md` 第12章に今回の依存例外を記載した。
 - `PostDraftFlowTest.kt` はトリム・図案と必須の切り替え・採番・検索・関連投稿・記録済み対話・削除時のデータおよびファイルの連動を確認する。
@@ -147,25 +151,25 @@
 
 | ファイル | 内容 |
 |---|---|
-| `data/MarketSettings.kt` | ログイン必須とデモ投稿の設定 |
+| `core/config/MarketSettings.kt` | ログイン必須とデモ投稿の設定 |
 | `data/auth/CurrentUserProvider.kt` | 認証状態から現在の自分を解決 |
-| `data/AppGraph.kt` | 認証の表示名を投稿ストアへ反映。お知らせを共有し、展示用の記憶リポジトリは必要になった時点で初期化 |
+| `di/AppGraph.kt` | 認証の表示名を投稿ストアへ反映。お知らせを共有し、展示用の記憶リポジトリは必要になった時点で初期化 |
 | `data/repository/PostRepository.kt` | `PostFeed` に内部の自分情報を保持。既存の `PostRepository` のメソッドはそのまま利用可能 |
 | `data/repository/InMemoryPostRepository.kt` | デモ投稿の初期化、固定IDでの所有権判定、表示名の一括更新 |
 | `data/repository/InMemoryCommentRepository.kt` | 追加時に同じストアから最新の投稿者を取得 |
 | `data/sample/SamplePosts.kt` | 自分のデモ投稿A・Bと記録 |
 | `data/sample/SampleComments.kt` | デモ投稿のコメント4件 |
 | `data/sample/SampleNotifications.kt` | 個人通知11件と公式5件。コメントの通知に同じ投稿者・本文・時刻を使用 |
-| `data/model/AppNotification.kt` | 通知の種類、送信者、題名の控え、時刻、既読状態 |
+| `domain/model/AppNotification.kt` | 通知の種類、送信者、題名の控え、時刻、既読状態 |
 | `data/repository/NotificationRepository.kt` | インメモリの通知ストアと読み取り・既読化API |
-| `domain/NotificationFormatter.kt` | 通知文と詳細の日付の整形 |
-| `ui/market/MarketProfileScreen.kt` | プロフィール、入口タイル、案内画面 |
-| `ui/market/MarketCollectionScreen.kt` | 出品・いいね一覧と空の表示 |
-| `ui/market/MarketNoticesScreen.kt` | 個人・公式のタブ、通知の行、公式詳細 |
-| `ui/market/MainScaffold.kt` | 下タブの未読バッジ |
-| `ui/market/MarketHomeScreen.kt` | ホームの下タブへ未読件数を渡す |
-| `ui/market/MarketSellerScreen.kt` | 一覧の2列グリッドと空の表示を共用 |
-| `ui/market/MarketCommentsScreen.kt` | 下書きの値を画面の呼び出し元から受け取る |
+| `domain/format/NotificationFormatter.kt` | 通知文と詳細の日付の整形 |
+| `ui/profile/MarketProfileScreen.kt` | プロフィール、入口タイル、案内画面 |
+| `ui/profile/MarketCollectionScreen.kt` | 出品・いいね一覧と空の表示 |
+| `ui/notice/MarketNoticesScreen.kt` | 個人・公式のタブ、通知の行、公式詳細 |
+| `ui/main/MainScaffold.kt` | 下タブの未読バッジ |
+| `ui/home/MarketHomeScreen.kt` | ホームの下タブへ未読件数を渡す |
+| `ui/profile/MarketSellerScreen.kt` | 一覧の2列グリッドと空の表示を共用 |
+| `ui/comments/MarketCommentsScreen.kt` | 下書きの値を画面の呼び出し元から受け取る |
 | `ui/navigation/MarketNavigation.kt` | お知らせ・マイページのタブと遷移 |
 | `ui/navigation/MarketProfileNavigation.kt` | 一覧2画面、公式詳細、このアプリについて |
 | `ui/navigation/MarketDetailNavigation.kt` | コメント送信前の認証判定、ルートのViewModelで下書きを保持 |
@@ -190,8 +194,8 @@
 
 ## R1 カード用サムネイル
 
-- `data/model/MarketPost.kt` に既定値が `null` の `coverImageName` を追加した。`data/sample/SamplePosts.kt` が公式20件、他の人の16件、自分のデモ2件に拡張子なしの名前を割り当てる。SOLD OUT と新規出品の値は `null`。
-- `ui/market/MarketPostCard.kt` は `getIdentifier(name, "drawable", packageName)` で画像を探し、見つからない場合の結果も `remember` で保持する。表示順は、見つかったサムネイル、先頭の端末内写真、既存のイラスト。Coil の `AsyncImage` はカードの制約から読み込みサイズを決め、正方形に切り抜く。サムネイルの読み込み中は既存の薄いアクセント背景を表示し、失敗時はイラストを表示する。
+- `domain/model/MarketPost.kt` に既定値が `null` の `coverImageName` を追加した。`data/sample/SamplePosts.kt` が公式20件、他の人の16件、自分のデモ2件に拡張子なしの名前を割り当てる。SOLD OUT と新規出品の値は `null`。
+- `ui/home/MarketPostCard.kt` は `getIdentifier(name, "drawable", packageName)` で画像を探し、見つからない場合の結果も `remember` で保持する。表示順は、見つかったサムネイル、先頭の端末内写真、既存のイラスト。Coil の `AsyncImage` はカードの制約から読み込みサイズを決め、正方形に切り抜く。サムネイルの読み込み中は既存の薄いアクセント背景を表示し、失敗時はイラストを表示する。
 - `res/values/strings.xml` に画像の読み上げ文言、`res/raw/keep.xml` にリソース縮小時の `@drawable/thumb_*` 保持指定を追加した。
 - `docs/sample_images.md` に素材の仕様と投稿別の対応表を追記した。`scripts/check_thumbnails.ps1` を追加し、配置した JPEG の有無と同名の重複を読み取り専用で確認できるようにした。
 

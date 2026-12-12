@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.domain.PostSubmission
+import jp.ac.memorymart.domain.post.PostSubmission
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

@@ -1,7 +1,7 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.data.model.AppNotification
-import jp.ac.memorymart.data.model.NotificationScope
+import jp.ac.memorymart.domain.model.AppNotification
+import jp.ac.memorymart.domain.model.NotificationScope
 import jp.ac.memorymart.data.sample.SampleNotifications
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

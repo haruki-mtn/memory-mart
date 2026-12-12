@@ -3,7 +3,7 @@ package jp.ac.memorymart.ui.listingreceipt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import java.time.Instant
-import jp.ac.memorymart.data.model.MarketPost
+import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.data.sample.SamplePosts
 import jp.ac.memorymart.ui.components.printer.PrintAnimationSpec

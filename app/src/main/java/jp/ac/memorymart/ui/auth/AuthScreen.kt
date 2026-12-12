@@ -61,8 +61,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthInput
 import jp.ac.memorymart.data.auth.AuthMessages
-import jp.ac.memorymart.ui.market.MarketPageBar
-import jp.ac.memorymart.ui.market.MarketStyle
+import jp.ac.memorymart.ui.detail.MarketPageBar
+import jp.ac.memorymart.ui.main.MarketStyle
 import jp.ac.memorymart.ui.theme.LikeRed
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

@@ -34,10 +34,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.DeliveryInfo
-import jp.ac.memorymart.data.model.DeliveryStatus
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.Memory
+import jp.ac.memorymart.domain.model.DeliveryInfo
+import jp.ac.memorymart.domain.model.DeliveryStatus
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.Memory
 import jp.ac.memorymart.data.repository.SampleMemoryRepository
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.data.sample.SamplePosts
@@ -51,7 +51,6 @@ import jp.ac.memorymart.ui.components.PhotoGallery
 import jp.ac.memorymart.ui.components.dashedRoundBorder
 import jp.ac.memorymart.ui.components.illustration.IllustrationState
 import jp.ac.memorymart.ui.components.illustration.PackageIllustration
-import jp.ac.memorymart.ui.market.MarketPageBar
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

@@ -1,7 +1,7 @@
 package jp.ac.memorymart.ui.shelf
 
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.MemoryCategory
+import jp.ac.memorymart.domain.model.MemoryCategory
 
 fun MemoryCategory.titleRes(): Int = when (this) {
     MemoryCategory.DRINK -> R.string.category_drink

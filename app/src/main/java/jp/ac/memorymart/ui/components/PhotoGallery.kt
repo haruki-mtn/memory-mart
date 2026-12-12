@@ -26,8 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.MemoryPhoto
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.MemoryPhoto
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

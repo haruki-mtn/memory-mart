@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.PackageMotif
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos

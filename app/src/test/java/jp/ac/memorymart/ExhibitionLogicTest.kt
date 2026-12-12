@@ -1,9 +1,9 @@
 package jp.ac.memorymart
 
 import jp.ac.memorymart.data.dialogue.StaticDialogueProvider
-import jp.ac.memorymart.data.model.DeliveryStatus
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.DeliveryStatus
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.data.repository.SampleMemoryRepository
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.session.SessionPolicy

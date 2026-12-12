@@ -1,9 +1,9 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.data.memory.UserMemory
-import jp.ac.memorymart.data.model.Comment
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.Seller
+import jp.ac.memorymart.domain.model.UserMemory
+import jp.ac.memorymart.domain.model.Comment
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.data.sample.SamplePosts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

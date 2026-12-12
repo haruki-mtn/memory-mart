@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.domain.SearchQueryNormalizer
+import jp.ac.memorymart.domain.search.SearchQueryNormalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

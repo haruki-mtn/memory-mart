@@ -17,22 +17,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.NotificationKind
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.data.repository.NotificationRepository
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.SearchHistoryRepository
 import jp.ac.memorymart.data.sample.SamplePosts
-import jp.ac.memorymart.domain.PostSearchEngine
-import jp.ac.memorymart.ui.market.MarketHomeRoute
-import jp.ac.memorymart.ui.market.MarketNoticesScreen
-import jp.ac.memorymart.ui.market.MarketProfileScreen
-import jp.ac.memorymart.ui.market.MarketTab
-import jp.ac.memorymart.ui.market.marketTab
-import jp.ac.memorymart.ui.market.marketTabContentModifier
-import jp.ac.memorymart.ui.market.search.SearchScreen
-import jp.ac.memorymart.ui.market.search.SearchViewModel
+import jp.ac.memorymart.domain.search.PostSearchEngine
+import jp.ac.memorymart.ui.home.MarketHomeRoute
+import jp.ac.memorymart.ui.notice.MarketNoticesScreen
+import jp.ac.memorymart.ui.profile.MarketProfileScreen
+import jp.ac.memorymart.ui.main.MarketTab
+import jp.ac.memorymart.ui.main.marketTab
+import jp.ac.memorymart.ui.main.marketTabContentModifier
+import jp.ac.memorymart.ui.search.SearchScreen
+import jp.ac.memorymart.ui.search.SearchViewModel
 import jp.ac.memorymart.ui.shelf.chipRes
 
 internal const val RESET_MARKET_HOME = "resetMarketHome"

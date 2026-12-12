@@ -1,7 +1,7 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.data.model.Memory
-import jp.ac.memorymart.data.model.SoldOutItem
+import jp.ac.memorymart.domain.model.Memory
+import jp.ac.memorymart.domain.model.SoldOutItem
 import jp.ac.memorymart.data.sample.SampleMemories
 
 /**

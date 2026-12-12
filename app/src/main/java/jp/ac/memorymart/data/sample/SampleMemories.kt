@@ -1,13 +1,13 @@
 package jp.ac.memorymart.data.sample
 
-import jp.ac.memorymart.data.model.DeliveryInfo
-import jp.ac.memorymart.data.model.DeliveryStatus
-import jp.ac.memorymart.data.model.DialogueEntry
-import jp.ac.memorymart.data.model.Memory
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.MemoryPhoto
-import jp.ac.memorymart.data.model.PackageMotif
-import jp.ac.memorymart.data.model.SoldOutItem
+import jp.ac.memorymart.domain.model.DeliveryInfo
+import jp.ac.memorymart.domain.model.DeliveryStatus
+import jp.ac.memorymart.domain.model.DialogueEntry
+import jp.ac.memorymart.domain.model.Memory
+import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.MemoryPhoto
+import jp.ac.memorymart.domain.model.PackageMotif
+import jp.ac.memorymart.domain.model.SoldOutItem
 
 /**
  * 展示用の架空データ。文言は作品の台本なので、言い換えない。

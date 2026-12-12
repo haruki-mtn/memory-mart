@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.domain.CommentText
+import jp.ac.memorymart.domain.format.CommentText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

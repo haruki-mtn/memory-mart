@@ -21,9 +21,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.Memory
+import jp.ac.memorymart.domain.model.Memory
 import jp.ac.memorymart.data.sample.SampleMemories
-import jp.ac.memorymart.domain.MemoryLabelFormatter
+import jp.ac.memorymart.domain.format.MemoryLabelFormatter
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable

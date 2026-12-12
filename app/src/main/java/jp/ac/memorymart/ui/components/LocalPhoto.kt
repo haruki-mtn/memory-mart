@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import jp.ac.memorymart.data.model.MemoryPhoto
+import jp.ac.memorymart.domain.model.MemoryPhoto
 
 @Composable
 internal fun LocalPhoto(

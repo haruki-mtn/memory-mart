@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.Memory
+import jp.ac.memorymart.domain.model.Memory
 import jp.ac.memorymart.data.sample.SampleMemories
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 

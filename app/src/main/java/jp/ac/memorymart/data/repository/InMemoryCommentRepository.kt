@@ -1,8 +1,8 @@
 package jp.ac.memorymart.data.repository
 
 import java.util.UUID
-import jp.ac.memorymart.data.model.Comment
-import jp.ac.memorymart.domain.CommentText
+import jp.ac.memorymart.domain.model.Comment
+import jp.ac.memorymart.domain.format.CommentText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map

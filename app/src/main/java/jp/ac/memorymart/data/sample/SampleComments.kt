@@ -1,7 +1,7 @@
 package jp.ac.memorymart.data.sample
 
-import jp.ac.memorymart.data.model.Comment
-import jp.ac.memorymart.data.model.MarketPost
+import jp.ac.memorymart.domain.model.Comment
+import jp.ac.memorymart.domain.model.MarketPost
 
 internal object SampleComments {
     private data class DemoComment(val authorId: String, val minutesAgo: Long, val text: String)
