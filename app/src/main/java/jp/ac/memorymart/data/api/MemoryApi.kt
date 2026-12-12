@@ -74,36 +74,6 @@ object MemoryApi {
     // Public functions (call these from a coroutine, e.g. lifecycleScope)
     // ------------------------------------------------------------------
 
-    /**
-     * Runs the whole save flow: create record -> get upload links ->
-     * upload photo and audio -> confirm. Returns the new memoryId.
-     * categoryId must be one of the ids from listCategories() (e.g. "cat1").
-     * visibility is "public" or "private".
-     * Pass the real audio content type if you do not record mp3
-     * (for example "audio/mp4" for .m4a files).
-     */
-    suspend fun saveMemory(
-        title: String,
-        content: String,
-        categoryId: String,
-        photo: File,
-        audio: File,
-        emotionContext: String = "",
-        recordedYear: Int? = null,
-        visibility: String = "public",
-        photoContentType: String = "image/jpeg",
-        audioContentType: String = "audio/mpeg"
-    ): String {
-        val memoryId = createMemory(title, content, categoryId, emotionContext, recordedYear, visibility)
-        val (photoUrl, audioUrl) = requestUploadUrls(memoryId)
-        upload(photoUrl, photo, photoContentType)
-        upload(audioUrl, audio, audioContentType)
-        if (!verifyMemory(memoryId)) {
-            throw MemoryApiException(409, "Upload incomplete: files were not found in storage")
-        }
-        return memoryId
-    }
-
     /** Memories the user may see (public ones plus their own), newest first. */
     suspend fun listMemories(): List<Memory> =
         parseMemories(call("GET", "/memories").getJSONArray("memories"))
@@ -119,11 +89,6 @@ object MemoryApi {
             path += "&categoryId=" + URLEncoder.encode(categoryId, "UTF-8")
         }
         return parseMemories(call("GET", path).getJSONArray("memories"))
-    }
-
-    /** Delete one of the user's own memories (files and record). */
-    suspend fun deleteMemory(memoryId: String) {
-        call("DELETE", "/memories/$memoryId")
     }
 
     /** All categories, for the upload form and the search filter. */
@@ -142,35 +107,6 @@ object MemoryApi {
             photoUrl = if (json.isNull("photoDownloadUrl")) null else json.getString("photoDownloadUrl"),
             audioUrl = if (json.isNull("audioDownloadUrl")) null else json.getString("audioDownloadUrl")
         )
-    }
-
-    // ------------------------------------------------------------------
-    // Individual steps (saveMemory uses these; call them directly if needed)
-    // ------------------------------------------------------------------
-
-    /** Step 1: save the memory details. Returns the memoryId. */
-    suspend fun createMemory(
-        title: String,
-        content: String,
-        categoryId: String,
-        emotionContext: String = "",
-        recordedYear: Int? = null,
-        visibility: String = "public"
-    ): String {
-        val body = createBody(title, content, categoryId, emotionContext, recordedYear, visibility)
-        return call("POST", "/memories", body).getString("memoryId")
-    }
-
-    /** Step 2: ask for temporary upload links. Returns (photoUrl, audioUrl). */
-    suspend fun requestUploadUrls(memoryId: String): Pair<String, String> {
-        val json = call("POST", "/memories/$memoryId/upload-urls")
-        return Pair(json.getString("photoUploadUrl"), json.getString("audioUploadUrl"))
-    }
-
-    /** Step 4: ask the backend to check both files arrived. True if complete. */
-    suspend fun verifyMemory(memoryId: String): Boolean {
-        val json = call("POST", "/memories/$memoryId/verify")
-        return json.getString("status") == "complete"
     }
 
     internal fun signedInWriter(ownerId: String): SignedInWriter {
@@ -267,22 +203,6 @@ object MemoryApi {
 
     private fun JSONObject.optionalText(name: String): String? =
         if (isNull(name)) null else optString(name)
-
-    // Step 3: send a file straight to Azure Blob. NO Authorization header here.
-    private suspend fun upload(url: String, file: File, contentType: String) {
-        withContext(Dispatchers.IO) {
-            val request = Request.Builder()
-                .url(url)
-                .header("x-ms-blob-type", "BlockBlob")
-                .put(file.asRequestBody(contentType.toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (response.code != 201) {
-                    throw MemoryApiException(response.code, "Upload failed (HTTP ${response.code})")
-                }
-            }
-        }
-    }
 
     // Signs in anonymously the first time, then returns a fresh login token
     private suspend fun idToken(): String {

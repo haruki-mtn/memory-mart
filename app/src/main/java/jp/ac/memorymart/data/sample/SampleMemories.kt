@@ -50,8 +50,6 @@ object SampleMemories {
         ),
     )
 
-    val soldOut: SoldOutItem get() = soldOutItems.first()
-
     val all: List<Memory> = listOf(
         memory(
             id = ID_SUMMER_SEA,

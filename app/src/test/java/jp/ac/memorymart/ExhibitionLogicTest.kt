@@ -6,7 +6,6 @@ import jp.ac.memorymart.data.model.MemoryCategory
 import jp.ac.memorymart.data.model.PackageMotif
 import jp.ac.memorymart.data.repository.SampleMemoryRepository
 import jp.ac.memorymart.data.sample.SampleMemories
-import jp.ac.memorymart.domain.ReceiptFormatter
 import jp.ac.memorymart.session.SessionPolicy
 import jp.ac.memorymart.session.VisitorSession
 import kotlinx.coroutines.runBlocking
@@ -36,65 +35,11 @@ class ExhibitionLogicTest {
     }
 
     @Test
-    fun draftIsClippedAndResetClearsTheSession() {
+    fun resetClearsTouchedMemories() {
         val session = VisitorSession()
         session.touch(SampleMemories.ID_TO_FUTURE)
-        session.updateDraft("あ".repeat(200))
-        assertEquals(140, session.draft.length)
         session.reset()
         assertTrue(session.touchedIds().isEmpty())
-        assertEquals("", session.draft)
-    }
-
-    @Test
-    fun receiptListsTouchedMemoriesInOpenOrderAndNeverIncludesSoldOut() {
-        val session = VisitorSession()
-        session.touch(SampleMemories.ID_SUNDAY)
-        session.touch(SampleMemories.ID_SUMMER_SEA)
-        session.touch(SampleMemories.ID_SOLD_OUT)
-        session.touch(SampleMemories.ID_SOLD_OUT_GRANDFATHER)
-        val titles = (session.touchedIds()).mapNotNull { SampleMemoryRepository.memory(it)?.title }
-        val document = ReceiptFormatter.build(
-            titles = titles,
-            year = 2126,
-            month = 1,
-            day = 2,
-            brand = "MEMORY MART",
-            totalLabel = "合計",
-            price = "¥0",
-            closing = "あなたが触れたのは、誰かの人生でした。",
-        )
-        val lines = document.printable.split('\n')
-        assertEquals("MEMORY MART", lines[0])
-        assertEquals("2126.01.02", lines[1])
-        assertTrue(lines[3].startsWith("日曜日の朝"))
-        assertTrue(lines[3].endsWith("¥0"))
-        assertTrue(lines[4].startsWith("夏の海"))
-        assertTrue(document.printable.indexOf("日曜日の朝") < document.printable.indexOf("夏の海"))
-        assertTrue(document.printable.indexOf("合計") > document.printable.indexOf("夏の海"))
-        assertEquals("あなたが触れたのは、誰かの人生でした。", lines.last())
-        assertFalse(document.printable.contains("母の声"))
-        assertFalse(document.printable.contains("祖父の笑い声"))
-        assertEquals(3, "¥0".toRegex().findAll(document.printable).count())
-    }
-
-    @Test
-    fun receiptHoldsEveryShelfMemory() {
-        val titles = SampleMemories.all.map { it.title }
-        val document = ReceiptFormatter.build(
-            titles = titles,
-            year = 2126,
-            month = 11,
-            day = 13,
-            brand = "MEMORY MART",
-            totalLabel = "合計",
-            price = "¥0",
-            closing = "あなたが触れたのは、誰かの人生でした。",
-        )
-        assertEquals(20, document.items.size)
-        assertEquals(titles, document.items.map { it.label })
-        assertEquals("あなたが触れたのは、誰かの人生でした。", document.printable.split('\n').last())
-        assertEquals(21, "¥0".toRegex().findAll(document.printable).count())
     }
 
     @Test
@@ -196,8 +141,6 @@ class ExhibitionLogicTest {
             listOf("母の声", "祖父の笑い声"),
             SampleMemories.soldOutItems.map { it.title },
         )
-        assertEquals("母の声", SampleMemories.soldOut.title)
-        assertEquals(SampleMemories.ID_SOLD_OUT, SampleMemories.soldOut.id)
         val soldOutIds = SampleMemories.soldOutItems.map { it.id }.toSet()
         assertTrue(SampleMemories.all.none { it.id in soldOutIds })
         assertEquals(2, SampleMemoryRepository.soldOutItems().size)

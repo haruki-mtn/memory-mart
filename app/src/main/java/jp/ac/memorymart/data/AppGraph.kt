@@ -11,9 +11,6 @@ import jp.ac.memorymart.data.dialogue.DialogueAnswer
 import jp.ac.memorymart.data.dialogue.DialogueProvider
 import jp.ac.memorymart.data.dialogue.RecordedDialogueProvider
 import jp.ac.memorymart.data.dialogue.StaticDialogueProvider
-import jp.ac.memorymart.data.memory.FirestoreUserMemoryRepository
-import jp.ac.memorymart.data.memory.UnavailableUserMemoryRepository
-import jp.ac.memorymart.data.memory.UserMemoryRepository
 import jp.ac.memorymart.data.repository.ApiPostRepository
 import jp.ac.memorymart.data.repository.CommentRepository
 import jp.ac.memorymart.data.repository.InMemoryNotificationRepository
@@ -39,8 +36,6 @@ object AppGraph {
     val repository: MemoryRepository = SampleMemoryRepository
 
     val dialogueProvider: DialogueProvider = StaticDialogueProvider(repository)
-
-    val recordedDialogue: DialogueProvider = RecordedDialogueProvider()
 
     private val marketStartedAt by lazy { System.currentTimeMillis() }
     private val marketStore by lazy {
@@ -84,10 +79,6 @@ object AppGraph {
     internal var currentUser: CurrentUserProvider =
         AuthCurrentUserProvider(auth, false, SamplePosts.currentSeller.displayName)
         private set
-
-    val userMemories: UserMemoryRepository by lazy {
-        if (firebaseEnabled) FirestoreUserMemoryRepository() else UnavailableUserMemoryRepository()
-    }
 
     private var installed = false
 

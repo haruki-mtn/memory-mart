@@ -25,11 +25,7 @@ class Phase2MemoryTest {
             val choices = ShelfMotifs.of(category)
             assertEquals(5, choices.size)
             assertEquals(5, choices.map { it.motif }.toSet().size)
-            choices.forEach { choice ->
-                assertEquals(choice.label, ShelfMotifs.label(category, choice.motif))
-            }
         }
-        assertNull(ShelfMotifs.label(MemoryCategory.DRINK, PackageMotif.ENVELOPE))
     }
 
     @Test

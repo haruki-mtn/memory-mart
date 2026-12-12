@@ -3,21 +3,16 @@
     <string name="brand_name">MemoryMart</string>
     <string name="app_name">@string/brand_name</string>
 
-    <string name="brand_mart">@string/brand_name</string>
     <string name="brand_archive">MEMORY ARCHIVE</string>
     <string name="year_label">2126</string>
     <string name="price_zero">¥0</string>
 
     <string name="entrance_logo_description">%1$s のロゴ</string>
     <string name="entrance_welcome_label">WELCOME</string>
-    <string name="entrance_free_memories">すべての記憶は、¥0。</string>
     <string name="entrance_welcome_back">おかえりなさい。</string>
     <string name="entrance_welcome_back_named">おかえりなさい、%1$sさん。</string>
     <string name="entrance_enter">入店する</string>
 
-    <string name="shelf_touched">触れた記憶：%1$d件／全%2$d件</string>
-    <string name="shelf_to_register">レジへ</string>
-    <string name="shelf_pick_hint">記憶を選んでみましょう</string>
     <string name="shelf_seen">済</string>
 
     <string name="category_drink_label">MEMORY DRINK</string>
@@ -71,19 +66,6 @@
     <string name="dialogue_prompt">たずねたいことを選んでください。</string>
     <string name="dialogue_waiting">…</string>
 
-    <string name="receipt_total">合計</string>
-    <string name="receipt_closing">あなたが触れたのは、誰かの人生でした。</string>
-    <string name="receipt_next">記憶を残す</string>
-
-    <string name="write_title">あなたの記憶を、未来へ。</string>
-    <string name="write_hint">今日のこと、誰かのこと、思い出したこと。</string>
-    <string name="write_submit">未来へ預ける</string>
-    <string name="write_need_words">言葉を書いてから預けるか、下の例を選んでください。</string>
-    <string name="write_remaining">残り %1$d 字</string>
-    <string name="write_example_1">今日、友人と卒業制作の展示を見に来た。</string>
-    <string name="write_example_2">何年も会っていない人のことを思い出した。</string>
-    <string name="write_example_3">100年後の世界がどうなっているのか、少し気になった。</string>
-
     <string name="listing_receipt_title">出品受付票</string>
     <string name="listing_receipt_store_label">受付店</string>
     <string name="listing_receipt_date_label">受付日時</string>
@@ -94,7 +76,6 @@
     <string name="listing_receipt_volume_label">内容量</string>
     <string name="listing_receipt_body_label">記憶の内容</string>
     <string name="listing_receipt_body_quoted" formatted="false">「%1$s」</string>
-    <string name="listing_receipt_store_name">@string/brand_name</string>
     <string name="listing_receipt_store_branch">HAL東京店</string>
     <string name="listing_receipt_store_address">東京都新宿区西新宿1-7-3</string>
     <string name="listing_receipt_qr_description">この出品受付票のQRコード</string>
@@ -178,42 +159,6 @@
     <string name="account_heading">アカウント</string>
     <string name="account_name_missing">未設定</string>
     <string name="account_sign_out">ログアウト</string>
-    <string name="account_mark_in">アカウント</string>
-    <string name="account_mark_out">ログイン／新規登録</string>
-
-    <string name="my_memory_label">MY MEMORY</string>
-    <string name="my_memory_title">あなたの記憶</string>
-    <string name="my_memory_pop">あなたが預けた、あなただけの記憶。</string>
-    <string name="my_memory_chip">あなたの記憶</string>
-    <string name="keep_slot">記憶を預ける</string>
-    <string name="keep_slot_signed_out">ログインして、記憶を預ける</string>
-    <string name="my_memory_empty">まだ記憶はありません。最初の1件を預けてみましょう。</string>
-
-    <string name="keep_step_kind">どんな記憶？</string>
-    <string name="keep_step_body">内容</string>
-    <string name="keep_step_media">写真と音声</string>
-    <string name="keep_next">次へ</string>
-    <string name="keep_submit">預ける</string>
-    <string name="keep_media_later">写真と音声は、あとで追加できるようになります。</string>
-    <string name="keep_title">題名</string>
-    <string name="keep_summary">概要</string>
-    <string name="keep_background">当時の感情や背景</string>
-    <string name="keep_when">いつの記憶か</string>
-    <string name="keep_place">場所</string>
-    <string name="keep_companions">一緒にいた人</string>
-    <string name="keep_feeling">気持ち（一語）</string>
-    <string name="keep_keywords">キーワード</string>
-    <string name="keep_keyword_add">追加</string>
-    <string name="keep_delivery_to">お届け先</string>
-    <string name="keep_handed">すでに渡した</string>
-    <string name="keep_blurb_drink">その場の感覚。味・音・空気・光…体で覚えている一瞬</string>
-    <string name="keep_blurb_snack">何気ない日常。特別ではないけれど、繰り返された時間</string>
-    <string name="keep_blurb_can">しまっておいた記憶。言えなかった想い、人生の節目</string>
-    <string name="keep_blurb_delivery">宛先のある記憶。誰かに届けたいもの</string>
-
-    <string name="keep_gate_message">記憶を預けるには、ログインが必要です。</string>
-    <string name="keep_gate_login">ログイン／新規登録</string>
-    <string name="keep_gate_skip">ログインせずに終える</string>
 
     <string name="memory_delete">削除</string>
     <string name="memory_delete_confirm">この記憶を削除します。元に戻せません。</string>
@@ -257,12 +202,11 @@
     <string name="market_about_project_body">%1$s は、人の記憶を保存して、100年後の未来へ伝える作品「Memory Archive」のアプリです。</string>
     <string name="market_about_label_data">DATA</string>
     <string name="market_about_heading_data">データの扱い</string>
-    <string name="market_about_local_data">出品・コメント・いいねの内容は、この端末の中だけで扱われ、外部には送信されません。</string>
+    <string name="market_about_local_data">出品した記憶は、写真と声とともにサーバーに保存されます。公開に設定した記憶は、ほかの人も見られます。</string>
     <string name="market_about_auth_data">ログインには、Firebase Authentication を使います。</string>
     <string name="market_about_label_mockup">MOCKUP</string>
     <string name="market_about_heading_mockup">モックアップ版について</string>
     <string name="market_about_bullet">・</string>
-    <string name="market_about_mockup_reset">出品した内容は、アプリを閉じると消えます。</string>
     <string name="market_about_mockup_fiction">表示されているサンプルの記憶・投稿者・コメントは、すべて架空のものです。</string>
     <string name="market_about_version">バージョン %1$s</string>
     <string name="market_login_required">ログインが必要です。</string>
@@ -322,7 +266,6 @@
     <string name="search_clear_history">すべて削除</string>
     <string name="search_delete_history">履歴を削除：%1$s</string>
     <string name="search_categories">カテゴリからさがす</string>
-    <string name="search_keywords">キーワードからさがす</string>
     <string name="search_submit_query">『%1$s』でさがす</string>
     <string name="search_result_count">%1$d件</string>
     <string name="search_sort">並び替え</string>
@@ -334,11 +277,6 @@
     <string name="search_most_liked">いいねの多い順</string>
     <string name="search_oldest">古い記憶から</string>
     <string name="search_category">カテゴリ</string>
-    <string name="search_status">状態</string>
-    <string name="search_exclude_sold_out">SOLD OUT を除く</string>
-    <string name="search_seller">投稿者</string>
-    <string name="search_official">公式</string>
-    <string name="search_users">ユーザー</string>
     <string name="search_reset">リセット</string>
     <string name="search_view_count">%1$d件を見る</string>
     <string name="search_no_results">見つかりませんでした</string>

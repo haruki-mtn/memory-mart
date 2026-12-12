@@ -13,7 +13,4 @@ object SampleMemoryRepository : MemoryRepository {
     override fun memory(id: String): Memory? = SampleMemories.all.firstOrNull { it.id == id }
 
     override fun soldOutItems(): List<SoldOutItem> = SampleMemories.soldOutItems
-
-    override fun soldOutItem(id: String): SoldOutItem? =
-        SampleMemories.soldOutItems.firstOrNull { it.id == id }
 }

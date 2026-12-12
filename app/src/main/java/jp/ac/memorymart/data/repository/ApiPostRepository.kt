@@ -6,10 +6,8 @@ import jp.ac.memorymart.data.api.Memory as ApiMemory
 import jp.ac.memorymart.data.api.MemoryApi
 import jp.ac.memorymart.data.api.MemoryApiException
 import jp.ac.memorymart.data.api.MemoryLinks
-import jp.ac.memorymart.data.memory.UserMemory
 import jp.ac.memorymart.data.model.MarketPost
 import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.MemoryPhoto
 import java.time.Instant
 import jp.ac.memorymart.domain.ApiPostLabels
 import jp.ac.memorymart.domain.PostCategoryChoice
@@ -294,9 +292,6 @@ internal class ApiPostRepository(
             }
         }
     }
-
-    override fun addPost(post: MarketPost, record: UserMemory): Boolean = false
-    override fun addPost(post: MarketPost, record: UserMemory, thumbnail: MemoryPhoto?): Boolean = false
 
     override suspend fun deletePost(id: String): Boolean {
         val post = getPost(id) ?: return false

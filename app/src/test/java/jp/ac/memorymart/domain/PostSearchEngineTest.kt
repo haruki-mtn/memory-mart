@@ -53,18 +53,6 @@ class PostSearchEngineTest {
     }
 
     @Test
-    fun suggestionsPreferPrefixesAndKeywordsHaveStableFrequencyOrder() {
-        val source = posts.take(3).mapIndexed { index, post ->
-            val titles = listOf("海辺の記録", "夕焼けの海", "海辺")
-            val keywords = listOf(listOf("夕空", "潮"), listOf("潮", "風"), listOf("風"))
-            post.copy(memory = post.memory.copy(title = titles[index], ingredients = keywords[index]))
-        }
-        assertEquals(listOf("海辺", "海辺の記録", "夕焼けの海"), engine.suggestions(source, "海"))
-        assertEquals(listOf("潮", "風", "夕空"), engine.keywords(source))
-        assertEquals(12, engine.keywords(posts).size)
-    }
-
-    @Test
     fun sortsByRecordedMonthAndUsesNewestToBreakLikeCountTies() {
         val oldest = engine.sort(posts, SearchSort.OLDEST_MEMORY)
         assertEquals("2025年12月", oldest.first().memory.recordedAt)

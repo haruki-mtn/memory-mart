@@ -111,7 +111,6 @@ internal fun MarketAboutScreen(onBack: () -> Unit) {
                     AboutParagraph(R.string.market_about_auth_data)
                 }
                 AboutSection(R.string.market_about_label_mockup, R.string.market_about_heading_mockup) {
-                    AboutBullet(R.string.market_about_mockup_reset)
                     AboutBullet(R.string.market_about_mockup_fiction)
                 }
             }

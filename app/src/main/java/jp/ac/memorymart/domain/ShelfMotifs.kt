@@ -39,7 +39,4 @@ object ShelfMotifs {
             MotifChoice(PackageMotif.CAPSULE, "タイムカプセル"),
         )
     }
-
-    fun label(category: MemoryCategory, motif: PackageMotif): String? =
-        of(category).firstOrNull { it.motif == motif }?.label
 }

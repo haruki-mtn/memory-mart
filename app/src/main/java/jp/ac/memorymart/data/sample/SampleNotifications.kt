@@ -28,8 +28,6 @@ internal object SampleNotifications {
             "帰り道や家の中で過ごした時間が、棚に加わりました。誰かが覚えていた一日を、そっとのぞいてみてください。"),
         Official(16, "記憶は、失われてからでは保存できない。",
             "覚えているうちに、言葉にできることがあります。今日の小さな記憶も、100年後の誰かが触れられる形で残せます。"),
-        Official(30, "モックアップ版についてのお知らせ",
-            "出品した内容は、アプリを閉じると消えます。記憶を残す流れを、この版で体験できます。"),
     )
 
     fun create(nowMillis: Long, seedMyPosts: Boolean): List<AppNotification> {

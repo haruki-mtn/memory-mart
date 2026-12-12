@@ -1,4 +1,40 @@
-# マーケット版モックアップ M1
+# マーケット版の実装記録
+
+## 現在の構成（R16 フェーズ1）
+
+- ホーム・詳細・検索・出品・削除は Repository 経由で Azure の `MemoryApi` を使う。閲覧には Firebase の匿名認証、出品にはログインが必要。`SignedInWriter` が出品の作成・写真と録音のアップロード・確認・削除を担当する。Firestore の認証に付随するユーザー情報の記録は `FirestoreUserDirectory` が担当する。
+- 旧 Firestore 記憶保存、初期 API の未使用書き込み関数、ローカル出品と写真の所有管理、ローカル更新の待ち時間、旧展示セッションの入力とフォーカス、旧レシートを削除した。出品受付票と展示モードの無操作リセットは継続して使う。公式サンプルの詳細から呼ばれる閲覧記録は保留した。
+- 検索・棚の未参照の補助関数、未参照の UI と文字列、テンプレートテストを整理した。「このアプリについて」の保存案内を更新し、公式通知は4件（先頭2件が未読）になった。
+- サンプル投稿のフィード、詳細、対話、コメント、個人向け通知、初期検索履歴と関連素材は、プレビュー・テスト用に残した。`SHOW_SAMPLE_POSTS` は既定で `false`。`UserMemory` はサンプル詳細と対話で使用する。`memory_*` と `thumb_*` の画像は計61点、170.26 MB（170,255,884バイト）。素材保持用の `res/raw/keep.xml`、バックアップ設定、Gradle の依存も維持した。
+
+### 保留したサンプル関連ファイル
+
+| ファイル（Kotlin は `app/src/main/java/jp/ac/memorymart/` からの相対パス） | サイズ（バイト） |
+|---|---:|
+| `data/sample/SamplePosts.kt` | 13,921 |
+| `data/sample/SampleMemories.kt` | 42,830 |
+| `data/sample/SampleComments.kt` | 7,516 |
+| `data/sample/SampleNotifications.kt`（個人向け通知を含む） | 3,644 |
+| `data/repository/SearchHistoryRepository.kt`（初期検索履歴を含む） | 1,358 |
+| `data/repository/SampleMemoryRepository.kt` | 608 |
+| `data/repository/InMemoryPostRepository.kt`（フィード） | 3,296 |
+| `data/repository/InMemoryCommentRepository.kt` | 1,985 |
+| `data/dialogue/StaticDialogueProvider.kt` | 826 |
+| `data/dialogue/RecordedDialogueProvider.kt` | 529 |
+| `domain/RecordedAnswers.kt` | 1,980 |
+| `data/memory/UserMemory.kt` | 2,475 |
+| `ui/components/AudioPlaceholder.kt` | 4,845 |
+| `data/model/Memory.kt`（`audioUri` を含む） | 2,270 |
+| `ui/navigation/MarketDetailNavigation.kt`（ローカル詳細分岐） | 11,705 |
+| `ui/detail/MemoryDetailScreen.kt`（ローカル詳細） | 14,490 |
+| `data/MarketSettings.kt`（サンプル表示の設定） | 195 |
+| `app/src/main/res/drawable-nodpi/memory_*`（23点） | 79,390,480 |
+| `app/src/main/res/drawable-nodpi/thumb_*`（38点） | 90,865,404 |
+| `app/src/main/res/raw/keep.xml` | 198 |
+
+以降は各段階の実装履歴。現在の構成は上記および R14・R15 の記録を参照。
+
+## M1 マーケット版モックアップ
 
 「入店する」からマーケットのホームに進む。投稿といいねはプロセス内のサンプルデータで、プロセスの終了で初期状態に戻る。入店画面のログインと新規登録の導線は従来どおり。
 

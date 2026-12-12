@@ -2,8 +2,6 @@ package jp.ac.memorymart
 
 import jp.ac.memorymart.data.auth.AuthInput
 import jp.ac.memorymart.data.auth.AuthMessages
-import jp.ac.memorymart.data.auth.AuthUser
-import jp.ac.memorymart.domain.AccountPresence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,21 +42,5 @@ class AuthLogicTest {
         assertEquals(AuthMessages.NOT_CONFIGURED, AuthMessages.fromCode("ERROR_OPERATION_NOT_ALLOWED"))
         assertEquals(AuthMessages.GENERIC, AuthMessages.fromCode(null))
         assertEquals(AuthMessages.GENERIC, AuthMessages.fromCode("ERROR_INTERNAL_ERROR"))
-    }
-
-    @Test
-    fun entranceNameUsesDisplayNameThenMailThenFallback() {
-        assertEquals(
-            "ハル",
-            AccountPresence.visitorName(AuthUser("1", "visitor@example.com", "ハル")),
-        )
-        assertEquals(
-            "visitor",
-            AccountPresence.visitorName(AuthUser("1", "visitor@example.com", "  ")),
-        )
-        assertEquals(
-            "アカウント",
-            AccountPresence.visitorName(AuthUser("1", null, null)),
-        )
     }
 }

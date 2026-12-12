@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,13 +19,13 @@ class MarketProfileNoticesTest {
     private val now = 1_800_000_000_000L
 
     @Test
-    fun notificationReadsAreScopedAndDeletedPostNoticesKeepTheirTitles() = runBlocking {
+    fun notificationReadsAreScopedAndNoticesKeepTheirTitles() = runBlocking {
         val posts = InMemoryPostRepository(nowMillis = now, seedMyPosts = true)
         val notices = InMemoryNotificationRepository(now, seedMyPosts = true)
         val personal = notices.observeForMe().first()
         val official = notices.observeOfficial().first()
         assertEquals(11, personal.size)
-        assertEquals(5, official.size)
+        assertEquals(listOf("official-1", "official-4", "official-9", "official-16"), official.map { it.id })
         assertEquals(6, notices.observeUnreadCount().first())
         assertEquals(personal.take(4), personal.filterNot { it.isRead })
         assertEquals(official.take(2), official.filterNot { it.isRead })
@@ -48,9 +47,6 @@ class MarketProfileNoticesTest {
         }
 
         val selected = personal.first()
-        val postId = requireNotNull(selected.postId)
-        assertTrue(posts.deletePost(postId))
-        assertNull(posts.getPost(postId))
         notices.markRead(selected.id)
         assertEquals(selected.copy(isRead = true), notices.observeForMe().first().first())
         assertEquals(5, notices.observeUnreadCount().first())
@@ -87,7 +83,6 @@ class MarketProfileNoticesTest {
         assertEquals("あなた", posts.getPost(postId)?.seller?.displayName)
         posts.comments.deleteComment(local.id)
         assertFalse(posts.comments.observeComments(postId).first().any { it.id == local.id })
-        assertTrue(posts.deletePost(postId))
     }
 
     @Test

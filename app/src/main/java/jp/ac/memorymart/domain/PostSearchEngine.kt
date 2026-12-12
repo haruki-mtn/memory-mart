@@ -59,9 +59,6 @@ internal class PostSearchEngine(
     fun titleSuggestions(posts: List<MarketPost>, query: String): List<String> =
         suggestions(posts.asSequence().map { it.memory.title }, query)
 
-    fun suggestions(posts: List<MarketPost>, query: String): List<String> =
-        suggestions(posts.asSequence().flatMap(::suggestionFields) + categoryNames.values.asSequence(), query)
-
     private fun suggestions(candidates: Sequence<String>, query: String): List<String> {
         val term = SearchQueryNormalizer.normalize(query)
         if (term.isEmpty()) return emptyList()
@@ -77,17 +74,6 @@ internal class PostSearchEngine(
             .map { it.first }
             .toList()
     }
-
-    fun keywords(posts: List<MarketPost>): List<String> = posts.asSequence()
-        .filterNot { it.isSoldOut }
-        .flatMap { it.memory.ingredients.asSequence() }
-        .filter { it.isNotBlank() }
-        .groupingBy { it }
-        .eachCount()
-        .entries
-        .sortedByDescending { it.value }
-        .take(12)
-        .map { it.key }
 
     private fun searchFields(post: MarketPost): Sequence<String> = sequence {
         val memory = post.memory

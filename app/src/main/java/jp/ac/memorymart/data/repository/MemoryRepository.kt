@@ -12,6 +12,4 @@ interface MemoryRepository {
     fun memory(id: String): Memory?
 
     fun soldOutItems(): List<SoldOutItem>
-
-    fun soldOutItem(id: String): SoldOutItem?
 }

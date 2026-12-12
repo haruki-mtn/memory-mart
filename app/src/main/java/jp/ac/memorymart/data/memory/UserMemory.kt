@@ -7,22 +7,6 @@ import jp.ac.memorymart.data.model.Memory
 import jp.ac.memorymart.data.model.MemoryCategory
 import jp.ac.memorymart.data.model.PackageMotif
 
-data class MemoryDraft(
-    val category: MemoryCategory,
-    val motif: PackageMotif,
-    val title: String,
-    val summary: String,
-    val background: String?,
-    val recordedYear: Int,
-    val recordedMonth: Int,
-    val place: String?,
-    val companions: String?,
-    val feeling: String?,
-    val keywords: List<String>,
-    val deliveryTo: String?,
-    val handedOver: Boolean?,
-)
-
 data class UserMemory(
     val id: String,
     val ownerUid: String,
