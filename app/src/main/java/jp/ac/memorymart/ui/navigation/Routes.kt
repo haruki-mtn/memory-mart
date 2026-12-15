@@ -21,13 +21,7 @@ object Routes {
     const val Memory = "memory/{id}"
     const val Dialogue = "dialogue/{id}"
     const val SoldOut = "soldout/{id}"
-    const val Auth = "auth"
-    const val AuthStartSignUpArgument = "startSignUp"
-    const val AuthDestination = "$Auth?$AuthStartSignUpArgument={$AuthStartSignUpArgument}"
     const val Account = "account"
-
-    fun auth(startSignUp: Boolean = false): String =
-        if (startSignUp) "$Auth?$AuthStartSignUpArgument=true" else Auth
 
     // TODO: QRコード連携を足すときは、読み取った商品IDで memory(id) を開く。読み取り自体はまだ作らない。
     fun memory(id: String): String = "memory/${Uri.encode(id)}"

@@ -57,7 +57,7 @@ class MarketProfileNoticesTest {
         val postId = TestFixtures.ownPost.id
         val local = requireNotNull(posts.comments.addComment(postId, "歩いた道を覚えています。"))
 
-        authUser.value = AuthUser("uid", null, "  記録者名  ")
+        authUser.value = AuthUser("uid", "  記録者名  ")
         posts.updateCurrentSeller(provider.observeMe().first())
         val updated = requireNotNull(posts.getPost(postId))
         assertEquals("記録者名", updated.seller.displayName)

@@ -2,11 +2,9 @@ package jp.ac.memorymart.data.api
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import jp.ac.memorymart.data.auth.firebaseSignInMutex
+import jp.ac.memorymart.domain.model.DisplayName
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -92,7 +90,7 @@ object MemoryApi {
     }
 
     internal suspend fun getCurrentUser(user: FirebaseUser): ApiUser {
-        require(!user.isAnonymous)
+        require(user.isAnonymous && user.displayName?.let(DisplayName::normalize) != null)
         val token = checkNotNull(user.getIdToken(false).await().token)
         val json = get("/users/me", token)
         return ApiUser(
@@ -121,8 +119,8 @@ object MemoryApi {
     }
 
     internal fun signedInWriter(ownerId: String): SignedInWriter {
-        val user = checkNotNull(FirebaseAuth.getInstance().currentUser)
-        check(user.uid == ownerId && !user.isAnonymous)
+        val user = namedAnonymousUser()
+        check(user.uid == ownerId)
         return SignedInWriter(user)
     }
 
@@ -217,13 +215,14 @@ object MemoryApi {
     private fun JSONObject.optionalText(name: String): String? =
         if (isNull(name)) null else optString(name)
 
-    // Signs in anonymously the first time, then returns a fresh login token
+    private fun namedAnonymousUser(): FirebaseUser {
+        val user = checkNotNull(FirebaseAuth.getInstance().currentUser)
+        check(user.isAnonymous && user.displayName?.let(DisplayName::normalize) != null)
+        return user
+    }
+
     private suspend fun idToken(): String {
-        val auth = FirebaseAuth.getInstance()
-        val user = firebaseSignInMutex.withLock {
-            auth.currentUser ?: withContext(NonCancellable) { auth.signInAnonymously().await().user }
-        } ?: throw IllegalStateException("Firebase sign-in failed")
-        return user.getIdToken(false).await().token
+        return namedAnonymousUser().getIdToken(false).await().token
             ?: throw IllegalStateException("Could not get Firebase token")
     }
 

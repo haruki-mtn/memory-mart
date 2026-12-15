@@ -139,10 +139,9 @@ internal fun NavGraphBuilder.marketGraph(
         composable(Routes.Profile) {
             val feed by posts.feed.collectAsStateWithLifecycle()
             val user by auth.currentUser.collectAsStateWithLifecycle()
-            val login: () -> Unit = { navController.navigate(Routes.Auth) { launchSingleTop = true } }
             val status = stringResource(when {
                 !cloudEnabled -> R.string.market_cloud_unavailable
-                user != null -> R.string.market_profile_signed_in
+                user != null -> R.string.account_sign_in_anonymous
                 else -> R.string.market_profile_guest
             })
             MarketProfileScreen(
@@ -151,10 +150,6 @@ internal fun NavGraphBuilder.marketGraph(
                 postCount = feed.posts.count { it.remote?.isMine == true },
                 likedCount = feed.likedIds.size,
                 onOpenSeller = { navController.navigate(Routes.seller(feed.me.id)) },
-                onLogin = login.takeIf { user == null },
-                onSignUp = if (user == null) {
-                    { navController.navigate(Routes.auth(startSignUp = true)) { launchSingleTop = true } }
-                } else null,
                 onPosts = { navController.navigate(Routes.MyPosts) },
                 onLikes = { navController.navigate(Routes.LikedPosts) },
                 onAccount = { navController.navigate(Routes.Account) { launchSingleTop = true } },
@@ -164,4 +159,3 @@ internal fun NavGraphBuilder.marketGraph(
         }
     }
 }
-

@@ -26,7 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.Seller
-import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketSellerName
@@ -44,13 +43,11 @@ internal fun MarketProfileScreen(
     postCount: Int,
     likedCount: Int,
     onOpenSeller: () -> Unit,
-    onLogin: (() -> Unit)?,
     onPosts: () -> Unit,
     onLikes: () -> Unit,
     onAccount: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
-    onSignUp: (() -> Unit)? = null,
 ) {
     Column(modifier) {
         MarketTabHeading(stringResource(R.string.market_profile))
@@ -63,8 +60,6 @@ internal fun MarketProfileScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProfileCard(seller, status, postCount, onOpenSeller)
-            if (onLogin != null) MartButton(stringResource(R.string.auth_tab_sign_in), onLogin)
-            if (onSignUp != null) MartButton(stringResource(R.string.auth_tab_sign_up), onSignUp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProfileTile(stringResource(R.string.market_profile_posts), postCount, onPosts, Modifier.weight(1f))
                 ProfileTile(stringResource(R.string.market_profile_likes), likedCount, onLikes, Modifier.weight(1f))
@@ -149,7 +144,7 @@ private fun MarketProfilePreview() {
     MemoryMartTheme {
         MarketProfileScreen(
             PreviewData.me, stringResource(R.string.market_profile_guest), 2, 1,
-            {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {},
         )
     }
 }

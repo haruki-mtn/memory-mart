@@ -35,7 +35,6 @@ internal fun NavGraphBuilder.marketPostDestinations(
     posts: PostRepository,
     photoStore: PhotoStore,
     auth: AuthRepository,
-    onRequireLogin: () -> Unit,
 ) {
     composable(Routes.NewPost) { entry ->
         val user by auth.currentUser.collectAsStateWithLifecycle()
@@ -45,7 +44,6 @@ internal fun NavGraphBuilder.marketPostDestinations(
         if (ownerId == null || writer == null || (originalOwner != null && ownerId != originalOwner)) {
             LaunchedEffect(ownerId) {
                 navController.popBackStack()
-                if (ownerId == null) onRequireLogin()
             }
         } else {
             key(ownerId) {

@@ -8,15 +8,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -27,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavType
@@ -47,20 +41,16 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import jp.ac.memorymart.R
 import jp.ac.memorymart.di.AppGraph
-import jp.ac.memorymart.core.config.MarketSettings
 import jp.ac.memorymart.data.media.PhotoStore
 import jp.ac.memorymart.data.repository.CloudPosts
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.domain.model.toMemory
 import jp.ac.memorymart.session.SessionViewModel
 import jp.ac.memorymart.ui.auth.AccountRoute
-import jp.ac.memorymart.ui.auth.AuthMode
-import jp.ac.memorymart.ui.auth.AuthRoute
-import jp.ac.memorymart.ui.auth.AuthViewModel
 import jp.ac.memorymart.ui.detail.MissingMemoryScreen
 import jp.ac.memorymart.ui.dialogue.AiDialogueRoute
 import jp.ac.memorymart.ui.components.LocalCloudPosts
-import jp.ac.memorymart.ui.entrance.EntranceScreen
+import jp.ac.memorymart.ui.entrance.EntranceRoute
 import jp.ac.memorymart.ui.main.MainScaffold
 import jp.ac.memorymart.ui.main.MarketStyle
 import jp.ac.memorymart.ui.main.marketTab
@@ -93,24 +83,22 @@ fun MemoryMartApp(session: SessionViewModel) {
     val photoStore = remember(context) { PhotoStore(context) }
     val marketSnackbar = remember { SnackbarHostState() }
     val marketScope = rememberCoroutineScope()
-    val signedOutMessage = stringResource(R.string.account_signed_out_message)
     val deletedMessage = stringResource(R.string.post_deleted)
     val missingNoticePost = stringResource(R.string.market_notice_deleted)
     LaunchedEffect(photoStore) { withContext(Dispatchers.IO) { photoStore.cleanPreviousSessions() } }
-    var postingLoginGate by rememberSaveable { mutableStateOf(false) }
-    val allowPosting: () -> Boolean = {
-        val blocked = MarketSettings.REQUIRE_LOGIN_FOR_POSTING && AppGraph.auth.currentUser.value == null
-        if (blocked) postingLoginGate = true
-        !blocked
-    }
+    val postingError = stringResource(R.string.market_cloud_unavailable)
+    val signedInUser by AppGraph.auth.currentUser.collectAsStateWithLifecycle()
     val openNewPost: () -> Unit = {
-        if (allowPosting()) navController.navigate(Routes.NewPost) { launchSingleTop = true }
+        if (AppGraph.auth.currentUser.value != null) {
+            navController.navigate(Routes.NewPost) { launchSingleTop = true }
+        } else if (!AppGraph.firebaseEnabled) {
+            marketScope.launch { marketSnackbar.showSnackbar(postingError) }
+        }
     }
 
     var handledReturn by remember { mutableIntStateOf(state.returnToEntranceCount) }
     LaunchedEffect(state.returnToEntranceCount) {
         if (state.returnToEntranceCount != handledReturn) {
-            postingLoginGate = false
             handledReturn = state.returnToEntranceCount
             val found = navController.popBackStack(Routes.Entrance, inclusive = false)
             if (!found) {
@@ -131,21 +119,17 @@ fun MemoryMartApp(session: SessionViewModel) {
         navController.addOnDestinationChangedListener(listener)
         onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
-    LaunchedEffect(route) {
-        if (route != null && route != Routes.Entrance && route != Routes.AuthDestination && route != Routes.Account) {
+    LaunchedEffect(route, signedInUser?.uid) {
+        if (route != null && route != Routes.Entrance &&
+            AppGraph.firebaseEnabled && AppGraph.auth.currentUser.value == null
+        ) {
+            navController.popBackStack(Routes.Entrance, inclusive = false)
+            return@LaunchedEffect
+        }
+        if (route != null && route != Routes.Entrance && route != Routes.Account) {
             (posts as? CloudPosts)?.start()
         }
         session.setWatching(route != null && route != Routes.Entrance)
-    }
-
-    if (postingLoginGate) {
-        PostingLoginDialog(
-            onLogin = {
-                postingLoginGate = false
-                navController.navigate(Routes.Auth) { launchSingleTop = true }
-            },
-            onDismiss = { postingLoginGate = false },
-        )
     }
 
     val marketContent: @Composable () -> Unit = {
@@ -170,24 +154,10 @@ fun MemoryMartApp(session: SessionViewModel) {
             ) {
                 composable(Routes.Entrance) {
                     BlockSystemBack()
-                    val signedInUser by AppGraph.auth.currentUser.collectAsStateWithLifecycle()
-                    EntranceScreen(
-                        onEnter = {
-                            navController.navigate(Routes.Market) { launchSingleTop = true }
-                        },
-                        signedIn = signedInUser != null,
-                        displayName = AppGraph.currentUser.currentMe.displayName.takeIf {
-                            !signedInUser?.displayName.isNullOrBlank()
-                        },
-                        onLogin = {
-                            navController.navigate(Routes.Auth) { launchSingleTop = true }
-                        },
-                        onSignUp = {
-                            navController.navigate(Routes.auth(startSignUp = true)) { launchSingleTop = true }
-                        },
-                        onAccount = {
-                            navController.navigate(Routes.Account) { launchSingleTop = true }
-                        },
+                    EntranceRoute(
+                        auth = AppGraph.auth,
+                        configured = AppGraph.firebaseEnabled,
+                        onEnter = { navController.navigate(Routes.Market) { launchSingleTop = true } },
                     )
                 }
                 marketGraph(
@@ -195,9 +165,7 @@ fun MemoryMartApp(session: SessionViewModel) {
                     AppGraph.auth, AppGraph.firebaseEnabled, navController::selectMarketTab,
                     onMissingNoticePost = { marketScope.launch { marketSnackbar.showSnackbar(missingNoticePost) } },
                 )
-                marketPostDestinations(navController, AppGraph.posts, photoStore, AppGraph.auth) {
-                    postingLoginGate = true
-                }
+                marketPostDestinations(navController, AppGraph.posts, photoStore, AppGraph.auth)
                 marketDetailDestinations(navController, AppGraph.posts, AppGraph.comments)
                 marketProfileDestinations(navController, AppGraph.posts, notifications, openNewPost)
                 composable(Routes.Memory, arguments = memoryRouteArguments()) { entry ->
@@ -256,43 +224,11 @@ fun MemoryMartApp(session: SessionViewModel) {
                         navController = navController,
                     )
                 }
-                composable(
-                    Routes.AuthDestination,
-                    arguments = listOf(navArgument(Routes.AuthStartSignUpArgument) {
-                        type = NavType.BoolType
-                        defaultValue = false
-                    }),
-                ) { entry ->
-                    val initialMode = if (entry.arguments?.getBoolean(Routes.AuthStartSignUpArgument) == true) {
-                        AuthMode.SignUp
-                    } else {
-                        AuthMode.SignIn
-                    }
-                    AuthRoute(
-                        configured = AppGraph.firebaseEnabled,
-                        onBack = { navController.popBackStack() },
-                        onSuccess = {
-                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
-                        },
-                        viewModel = viewModel { AuthViewModel(initialMode) },
-                    )
-                }
-                composable(Routes.Account) { entry ->
-                    val caller = remember(entry) { navController.previousBackStackEntry?.destination?.route }
+                composable(Routes.Account) {
                     AccountRoute(
                         auth = AppGraph.auth,
-                        onLogin = { navController.navigate(Routes.Auth) { launchSingleTop = true } },
-                        onSignUp = { navController.navigate(Routes.auth(startSignUp = true)) { launchSingleTop = true } },
-                        onBack = {
-                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
-                        },
-                        onSignedOut = {
-                            if (navController.currentBackStackEntry == entry && navController.popBackStack()) {
-                                if (caller == Routes.Profile) {
-                                    marketScope.launch { marketSnackbar.showSnackbar(signedOutMessage) }
-                                }
-                            }
-                        },
+                        configured = AppGraph.firebaseEnabled,
+                        onBack = { navController.popBackStack() },
                     )
                 }
             }
@@ -315,23 +251,3 @@ fun MemoryMartApp(session: SessionViewModel) {
         )
     }
 }
-
-@Composable
-private fun PostingLoginDialog(onLogin: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.market_login_required)) },
-        containerColor = MaterialTheme.colorScheme.surface,
-        confirmButton = {
-            TextButton(onClick = onLogin, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.market_login))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.market_login_later))
-            }
-        },
-    )
-}
-
