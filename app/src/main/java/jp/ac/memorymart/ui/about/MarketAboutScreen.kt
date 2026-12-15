@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,14 +33,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.BuildConfig
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.domain.format.ShelfMotifs
 import jp.ac.memorymart.ui.components.BrandBlock
-import jp.ac.memorymart.ui.components.illustration.IllustrationState
-import jp.ac.memorymart.ui.components.illustration.PackageIllustration
 import jp.ac.memorymart.ui.components.rememberBrandLogo
-import jp.ac.memorymart.ui.shelf.popRes
-import jp.ac.memorymart.ui.shelf.titleRes
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.detail.MarketPageBar
 
@@ -82,18 +75,7 @@ internal fun MarketAboutScreen(onBack: () -> Unit) {
                     stringResource(R.string.market_about_heading_about, brand),
                 ) {
                     AboutParagraph(R.string.market_about_intro)
-                    AboutParagraph(R.string.market_about_price)
                     AboutParagraph(R.string.market_about_invite)
-                }
-                AboutSection(R.string.market_about_label_shelves, R.string.market_about_heading_shelves) {
-                    MemoryCategory.entries.chunked(2).forEach { shelves ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AboutStyle.itemGap),
-                        ) {
-                            shelves.forEach { shelf -> AboutShelf(shelf, Modifier.weight(1f)) }
-                        }
-                    }
                 }
                 AboutSection(R.string.market_about_label_how_to, R.string.market_about_heading_how_to) {
                     AboutStep(1, R.string.market_about_step_browse, R.string.market_about_step_browse_body)
@@ -170,29 +152,6 @@ private fun AboutLabel(@StringRes label: Int) {
 @Composable
 private fun AboutParagraph(@StringRes text: Int, modifier: Modifier = Modifier) {
     Text(stringResource(text), modifier, style = MaterialTheme.typography.bodyMedium, lineHeight = 1.5.em)
-}
-
-@Composable
-private fun AboutShelf(shelf: MemoryCategory, modifier: Modifier = Modifier) {
-    Column(
-        modifier.background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        PackageIllustration(
-            category = shelf,
-            motif = ShelfMotifs.of(shelf).first().motif,
-            state = IllustrationState.STOCKED,
-            modifier = Modifier.size(72.dp),
-        )
-        Text(stringResource(shelf.titleRes()), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-        Text(
-            stringResource(shelf.popRes()),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 @Composable

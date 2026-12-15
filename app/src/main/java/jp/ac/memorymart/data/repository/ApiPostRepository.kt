@@ -1,19 +1,15 @@
 package jp.ac.memorymart.data.repository
 
 import android.os.SystemClock
-import jp.ac.memorymart.data.api.Category
 import jp.ac.memorymart.data.api.Memory as ApiMemory
 import jp.ac.memorymart.data.api.MemoryApi
 import jp.ac.memorymart.data.api.MemoryApiException
 import jp.ac.memorymart.data.api.MemoryLinks
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.Seller
 import java.time.Instant
 import jp.ac.memorymart.data.mapper.ApiPostLabels
-import jp.ac.memorymart.domain.post.PostCategoryChoice
 import jp.ac.memorymart.domain.post.PostSubmission
-import jp.ac.memorymart.data.mapper.resolveApiShelf
 import jp.ac.memorymart.data.mapper.toMarketPost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,12 +34,11 @@ internal class PostReadException(val status: PostLoadStatus) : Exception()
 
 internal interface CloudPosts {
     fun start()
-    suspend fun search(query: String, shelf: MemoryCategory?): List<MarketPost>
+    suspend fun search(query: String): List<MarketPost>
     suspend fun links(post: MarketPost, previous: MemoryLinks? = null): MemoryLinks
 }
 
 internal interface PostWriter {
-    suspend fun categories(): List<PostCategoryChoice>
     fun begin(ownerId: String): PostWriteSession
 }
 
@@ -58,6 +53,7 @@ internal class ApiPostRepository(
     private val local: InMemoryPostRepository,
     private val configured: Boolean,
     private val signedInOwner: () -> String?,
+    private val currentUserId: () -> String?,
     private val revision: StateFlow<Long>,
     private val labels: ApiPostLabels,
 ) : PostRepository by local, CloudPosts, PostWriter {
@@ -67,7 +63,6 @@ internal class ApiPostRepository(
     private val mediaPermits = Semaphore(4)
     private val cachedLinks = mutableMapOf<String, CachedLinks>()
     private val pendingLinks = mutableMapOf<String, LinkRequest>()
-    private var categories = emptyList<Category>()
     private var remote = emptyList<ApiMemory>()
     private val incomplete = mutableSetOf<String>()
     private val verified = mutableMapOf<String, ApiMemory>()
@@ -97,7 +92,6 @@ internal class ApiPostRepository(
                     deleted.clear()
                     deleting.clear()
                     searched = emptyMap()
-                    categories = emptyList()
                     likedIds = emptySet()
                     cachedLinks.clear()
                     pendingLinks.clear()
@@ -150,14 +144,10 @@ internal class ApiPostRepository(
         refreshError = null
         publish()
         try {
-            val (items, catalog) = read {
-                val items = MemoryApi.listMemories()
-                items to readCategories()
-            }
+            val items = read { MemoryApi.listMemories() }
             checkSession(session)
             remote = items.filterNot { it.memoryId in deleted || it.memoryId in incomplete }
             remote.filter { it.hasPhoto && it.hasAudio }.forEach { verified.remove(it.memoryId) }
-            categories = catalog ?: categories
             status = PostLoadStatus.Ready
         } catch (error: PostReadException) {
             checkSession(session)
@@ -167,28 +157,16 @@ internal class ApiPostRepository(
         }
     }
 
-    override suspend fun search(query: String, shelf: MemoryCategory?): List<MarketPost> {
+    override suspend fun search(query: String): List<MarketPost> {
         val session = activeRevision
         checkSession(session)
-        val knownCategories = categories
-        val request = sessionScope.async {
-            read {
-                val catalog = if (shelf != null && knownCategories.isEmpty()) readCategories().orEmpty()
-                    else knownCategories
-                val categoryId = shelf?.let {
-                    catalog.filter { category -> resolveApiShelf(category.categoryId, category.name) == it }
-                        .singleOrNull()?.categoryId
-                }
-                MemoryApi.searchMemories(query, categoryId) to catalog
-            }
-        }
-        val (items, catalog) = try {
+        val request = sessionScope.async { read { MemoryApi.searchMemories(query) } }
+        val items = try {
             request.await()
         } finally {
             request.cancel()
         }
         checkSession(session)
-        if (catalog.isNotEmpty()) categories = catalog
         val visible = items.filterNot { it.memoryId in deleted || it.memoryId in incomplete }
         searched = searched + visible.associateBy { it.memoryId }
         publish()
@@ -210,11 +188,17 @@ internal class ApiPostRepository(
             val links = mediaPermits.withPermit { read { MemoryApi.getDownloadLinks(id) } }
             checkSession(session)
             if (id in deleted) throw PostReadException(PostLoadStatus.Failed)
-            val safe = MemoryLinks(links.photoUrl.httpsOnly(), links.audioUrl.httpsOnly())
-            val cached = CachedLinks(safe, SystemClock.elapsedRealtime() + LINK_TTL_MILLIS)
+            val media = links.media.filter { it.downloadUrl.httpsOnly() != null }
+            val safe = links.copy(
+                media = media,
+                photoUrl = media.firstOrNull { it.mediaType == "photo" }?.downloadUrl ?: links.photoUrl.httpsOnly(),
+                audioUrl = media.firstOrNull { it.mediaType == "audio" }?.downloadUrl ?: links.audioUrl.httpsOnly(),
+            )
+            val ttl = links.expiresInSeconds.coerceIn(0L, LINK_TTL_MILLIS / 1000) * 1000
+            val cached = CachedLinks(safe, SystemClock.elapsedRealtime() + ttl)
             cachedLinks[id] = cached
             sessionScope.launch {
-                delay(LINK_TTL_MILLIS)
+                delay(ttl)
                 if (cachedLinks[id] === cached) cachedLinks.remove(id)
             }
             safe
@@ -231,18 +215,6 @@ internal class ApiPostRepository(
         }
     }
 
-    override suspend fun categories(): List<PostCategoryChoice> {
-        val session = activeRevision
-        checkSession(session)
-        val catalog = read { MemoryApi.listCategories() }
-        checkSession(session)
-        categories = catalog
-        publish()
-        return catalog.distinctBy { it.categoryId }.map {
-            PostCategoryChoice(it.categoryId, it.name.ifBlank { it.categoryId }, resolveApiShelf(it.categoryId, it.name))
-        }
-    }
-
     override fun begin(ownerId: String): PostWriteSession {
         check(configured && signedInOwner() == ownerId)
         val session = activeRevision
@@ -251,7 +223,7 @@ internal class ApiPostRepository(
         return object : PostWriteSession {
             override suspend fun create(post: PostSubmission): String {
                 checkSession(session)
-                val id = writer.create(post.title, post.content, post.category.id, post.emotion, post.year, post.visibility.apiValue)
+                val id = writer.create(post.title, post.content, post.price, post.emotion, post.year, post.visibility.apiValue)
                 if (session == activeRevision && session == revision.value) incomplete.add(id)
                 return id
             }
@@ -262,8 +234,8 @@ internal class ApiPostRepository(
                 checkSession(session)
                 incomplete.remove(id)
                 verified[id] = ApiMemory(
-                    memoryId = id, title = post.title, content = post.content, categoryId = post.category.id,
-                    categoryName = post.category.name, emotionContext = post.emotion, recordedYear = post.year,
+                    memoryId = id, title = post.title, content = post.content, price = post.price,
+                    userId = currentUserId(), emotionContext = post.emotion, recordedYear = post.year,
                     visibility = post.visibility.apiValue, hasPhoto = true, hasAudio = true, isMine = true,
                     createdAt = Instant.now().toString(),
                 )
@@ -292,19 +264,15 @@ internal class ApiPostRepository(
         }
     }
 
-    override suspend fun deletePost(id: String): Boolean {
-        val post = getPost(id) ?: return false
-        val info = post.remote ?: return false
-        if (!info.isMine || !configured || !deleting.add(id)) return false
+    override suspend fun deletePost(id: String): DeleteResult {
+        val post = getPost(id) ?: return DeleteResult.Failed
+        val info = post.remote ?: return DeleteResult.Failed
+        if (!info.isMine || !configured || !deleting.add(id)) return DeleteResult.Failed
         val session = info.sessionRevision
         try {
             checkSession(session)
             val writer = MemoryApi.signedInWriter(checkNotNull(signedInOwner()))
-            try {
-                writer.deleteMemory(id)
-            } catch (error: MemoryApiException) {
-                if (error.statusCode != 404) throw error
-            }
+            writer.deleteMemory(id)
             checkSession(session)
             deleted.add(id)
             verified.remove(id)
@@ -315,11 +283,13 @@ internal class ApiPostRepository(
             pendingLinks.remove(id)?.result?.cancel()
             mutationVersion++
             publish()
-            return true
+            return DeleteResult.Deleted
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (error: MemoryApiException) {
+            return if (error.statusCode == 409) DeleteResult.LinkedToProduct else DeleteResult.Failed
         } catch (_: Exception) {
-            return false
+            return DeleteResult.Failed
         } finally {
             if (session == activeRevision) deleting.remove(id)
         }
@@ -345,17 +315,9 @@ internal class ApiPostRepository(
 
     private fun serverPosts(items: Collection<ApiMemory>, seller: Seller): List<MarketPost> {
         return items.distinctBy { it.memoryId }.map {
-            val post = it.toMarketPost(categories, seller, labels, activeRevision)
+            val post = it.toMarketPost(seller, labels, activeRevision)
             post.copy(likeCount = if (post.id in likedIds) 1 else 0)
         }.sortedByDescending { it.postedAtMillis }
-    }
-
-    private suspend fun readCategories(): List<Category>? = try {
-        MemoryApi.listCategories()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
     }
 
     private suspend fun <T> read(block: suspend () -> T): T {

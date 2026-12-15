@@ -26,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,15 +35,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.domain.model.PackageMotif
-import jp.ac.memorymart.ui.components.illustration.IllustrationState
-import jp.ac.memorymart.ui.components.illustration.PackageIllustration
 import jp.ac.memorymart.ui.main.MarketGlyph
 import jp.ac.memorymart.ui.main.MarketIcon
 import jp.ac.memorymart.ui.main.MarketStyle
-import jp.ac.memorymart.ui.shelf.chipRes
-import jp.ac.memorymart.ui.shelf.popRes
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable
@@ -121,7 +114,6 @@ internal fun SearchLanding(
     onSubmit: (String) -> Unit,
     onRemove: (String) -> Unit,
     onClearHistory: () -> Unit,
-    onCategory: (MemoryCategory) -> Unit,
     scrollState: ScrollState,
 ) {
     Column(
@@ -150,17 +142,6 @@ internal fun SearchLanding(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(MarketStyle.cardGap)) {
-            Text(stringResource(R.string.search_categories), style = MaterialTheme.typography.titleMedium)
-            MemoryCategory.entries.chunked(2).forEach { categories ->
-                Row(horizontalArrangement = Arrangement.spacedBy(MarketStyle.cardGap)) {
-                    categories.forEach { category ->
-                        CategoryTile(category, { onCategory(category) }, Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
     }
 }
 
@@ -169,34 +150,6 @@ private fun HistoryRow(query: String, onSelect: () -> Unit, onDelete: () -> Unit
     Row(verticalAlignment = Alignment.CenterVertically) {
         SearchTextRow(query, MarketIcon.CLOCK, onSelect, Modifier.weight(1f))
         SearchIconButton(MarketIcon.CLOSE, stringResource(R.string.search_delete_history, query), onDelete)
-    }
-}
-
-@Composable
-private fun CategoryTile(category: MemoryCategory, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    val motif = when (category) {
-        MemoryCategory.DRINK -> PackageMotif.ORANGE
-        MemoryCategory.SNACK -> PackageMotif.TOAST
-        MemoryCategory.CAN -> PackageMotif.POT
-        MemoryCategory.DELIVERY -> PackageMotif.ENVELOPE
-    }
-    Column(
-        modifier = modifier.clip(shape).background(colors.surfaceVariant)
-            .heightIn(min = MarketStyle.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick).padding(10.dp),
-    ) {
-        PackageIllustration(
-            category, motif, IllustrationState.STOCKED,
-            modifier = Modifier.size(width = 72.dp, height = 48.dp),
-        )
-        Text(stringResource(category.chipRes()), style = MaterialTheme.typography.labelLarge)
-        Text(
-            stringResource(category.popRes()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-        )
     }
 }
 
@@ -243,28 +196,24 @@ private fun SearchFieldPreview() = MemoryMartTheme { SearchField("", SearchMode.
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun HistoryRowPreview() = MemoryMartTheme {
-    HistoryRow(stringResource(R.string.chip_drink), {}, {})
+    HistoryRow(stringResource(R.string.brand_name), {}, {})
 }
-
-@Preview(showBackground = true, widthDp = 170)
-@Composable
-private fun CategoryTilePreview() = MemoryMartTheme { CategoryTile(MemoryCategory.DRINK, {}) }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SuggestionRowPreview() = MemoryMartTheme {
-    SearchTextRow(stringResource(R.string.chip_delivery), MarketIcon.SEARCH, {})
+    SearchTextRow(stringResource(R.string.brand_name), MarketIcon.SEARCH, {})
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 480)
 @Composable
 private fun SearchLandingPreview() = MemoryMartTheme {
-    SearchLanding(SearchUiState(), {}, {}, {}, {}, rememberScrollState())
+    SearchLanding(SearchUiState(), {}, {}, {}, rememberScrollState())
 }
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SearchSuggestionsPreview() = MemoryMartTheme {
-    val query = stringResource(R.string.chip_drink)
+    val query = stringResource(R.string.brand_name)
     SearchSuggestions(query, listOf(query), {}, rememberScrollState())
 }

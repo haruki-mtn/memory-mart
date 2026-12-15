@@ -1,0 +1,107 @@
+# 依頼: MEMORY MART AndroidアプリをAPIの変更に対応させる
+ 
+バックエンドAPI（Azure Functions）がFirestoreの新しい設計（users / memories / media / products）に合わせて更新され、デプロイ済みです。Androidアプリ側をこの新しいAPIに合わせて修正してください。
+ 
+## 作業の進め方
+1. まず既存コードを読み、API呼び出し（HTTPクライアント、データクラス、Repository、ViewModel、画面）とFirebase Authのサインアップ処理の場所を把握する。
+2. 既存の構成・ライブラリ・命名規則（Retrofit/OkHttp、Coroutines など）に合わせて修正する。新しいライブラリは追加しない。
+3. 下の「必要な変更」をすべて反映し、ビルドが通ることを確認する。
+4. 変更したファイルと内容の一覧を最後に報告する。
+ 
+## API共通
+- ベースURL（変更なし）: `https://memorymartapi-ebgkc0htc5a0chbj.japaneast-01.azurewebsites.net/api`
+- 全エンドポイントで `Authorization: Bearer <Firebase ID トークン>` が必須（変更なし）
+- エラー: 400 入力不正 / 401 トークンなし・無効 / 404 存在しない・権限なし / 409 商品に紐付いていて削除不可 / 500 サーバーエラー。本文は `{ "error": "..." }`
+ 
+## 必要な変更
+ 
+### 1. ユーザー（認証はFirebase Authのまま）
+- サインアップ・ログインは引き続きFirebase Authenticationで行う。API用の登録処理は不要。
+- Firebaseユーザーが初めてAPIを呼んだとき、APIが `users/{user_id}` を自動作成する。`user_id` は4桁の連番（"0001", "0002", …）の文字列。
+- `name` はFirebaseの `displayName`、`email` はFirebaseのメールアドレスから取られる。パスワードはAPIに送らない・どこにも保存しない。
+- **アプリからFirestoreの `users` コレクションへ直接書き込んでいる処理があれば削除する**（二重登録になるため）。
+- サインアップ直後に displayName を設定し、トークンを強制更新してからAPIを呼ぶ:
+  ```kotlin
+  val user = Firebase.auth.createUserWithEmailAndPassword(email, password).await().user!!
+  user.updateProfile(userProfileChangeRequest { displayName = name }).await()
+  user.getIdToken(true).await()
+  ```
+- 新エンドポイント `GET /users/me` → 200
+  ```json
+  { "userId": "0001", "name": "山田", "email": "a@example.com", "createdAt": "2026-12-15T02:42:27.881Z" }
+  ```
+  ログイン後にこれを呼んで自分の `userId` を取得・保持する（プロフィール表示などに使用）。
+ 
+### 2. カテゴリの廃止
+- `GET /categories` は削除済み。カテゴリ取得・カテゴリ選択UI・カテゴリ表示・カテゴリ絞り込みをすべて削除する。
+- `categoryId` / `categoryName` はリクエストにもレスポンスにも存在しない。
+ 
+### 3. 思い出の作成 `POST /memories`
+リクエスト:
+```json
+{
+  "title": "夏祭り",              // 必須、空文字不可
+  "content": "本文",              // 必須（空文字は可）
+  "emotionContext": "楽しかった",  // 任意、文字列
+  "recordedYear": 2026,           // 任意、整数 or null
+  "price": 500,                   // 新規・任意、0以上の整数（円）、省略時 0
+  "visibility": "public"          // 任意、"public" | "private"、省略時 "public"
+}
+```
+レスポンス 201: `{ "memoryId": "abc123", "status": "pending" }`
+- 投稿画面に**価格（price）の入力欄を追加**する（整数、0以上のバリデーション）。
+- `categoryId` は送らない。
+ 
+### 4. 投稿フロー（順序は変更なし）
+1. `POST /memories` → `memoryId`
+2. `POST /memories/{memoryId}/upload-urls` → `{ "photoUploadUrl", "audioUploadUrl", "expiresInSeconds": 600 }`
+3. 各URLへ `PUT`（ヘッダー `x-ms-blob-type: BlockBlob`、写真は `Content-Type: image/jpeg`、音声は `audio/mpeg`）。成功は 201。
+4. `POST /memories/{memoryId}/verify` → `{ "memoryId", "hasPhoto", "hasAudio", "status": "complete" | "pending" }`
+- verify するまで、その思い出は一覧・検索・ダウンロードに出てこない。
+ 
+### 5. 思い出の型（一覧・検索で共通）
+`GET /memories`（新しい順で最大100件）と `GET /search?q=...`（最大50件）は `{ "memories": [Memory] }` を返す。
+```json
+{
+  "memoryId": "abc123",
+  "userId": "0001",          // 新規: 投稿者のユーザーID
+  "title": "...",
+  "content": "...",
+  "emotionContext": "...",
+  "recordedYear": 2026,
+  "price": 500,              // 新規
+  "visibility": "public",
+  "hasPhoto": true,
+  "hasAudio": true,
+  "isMine": true,
+  "createdAt": "2026-12-15T02:42:28.239Z"
+}
+```
+- データクラスから `categoryId` / `categoryName` を削除し、`userId: String?` と `price: Int` を追加する。
+- 一覧・詳細画面で価格を表示する。
+- 検索は `q` のみ（スペース区切りの全単語がタイトル・本文・感情に一致）。`categoryId` パラメータは削除する。
+ 
+### 6. ダウンロード `GET /memories/{memoryId}/download-urls`
+```json
+{
+  "media": [
+    { "mediaId": "abc123_photo", "mediaType": "photo", "sortOrder": 0, "downloadUrl": "https://..." },
+    { "mediaId": "abc123_audio", "mediaType": "audio", "sortOrder": 1, "downloadUrl": "https://..." }
+  ],
+  "photoDownloadUrl": "https://...",
+  "audioDownloadUrl": "https://...",
+  "expiresInSeconds": 600
+}
+```
+- 既存の `photoDownloadUrl` / `audioDownloadUrl` はそのまま使える。`media` 配列をデータクラスに追加しておく（今後の複数メディア対応用。表示は sortOrder 順）。
+- URLの有効期限は10分。期限切れの場合は再取得する。
+ 
+### 7. 削除 `DELETE /memories/{memoryId}`
+- 変更なし（200 `{ "memoryId", "deleted": true }`）。商品に紐付いている思い出は 409 を返すので、その旨をユーザーに表示する。
+ 
+## 完了条件
+- カテゴリ関連のコード・UIが残っていない
+- サインアップ時に displayName を設定し、アプリから `users` に直接書き込んでいない
+- 投稿時に price を送信でき、一覧・詳細に price が表示される
+- `GET /users/me` で自分の userId が取得できる
+- ビルドが通る

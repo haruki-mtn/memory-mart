@@ -5,7 +5,6 @@ import java.time.ZoneId
 import jp.ac.memorymart.domain.model.DeliveryInfo
 import jp.ac.memorymart.domain.model.DeliveryStatus
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.ListingReceipt
 import jp.ac.memorymart.domain.format.ListingReceiptFormatter
@@ -48,7 +47,6 @@ class ListingReceiptFormatterTest {
         val thumbnailFields = slipFor(thumbnailOnly).fields.associate { it.label to it.value }
         assertEquals("1枚", thumbnailFields["写真"])
         val delivery = memory.copy(
-            category = MemoryCategory.DELIVERY,
             delivery = DeliveryInfo("未来の自分", DeliveryStatus.IN_TRANSIT),
         )
         val deliveryFields = slipFor(post.copy(memory = delivery)).fields.associate { it.label to it.value }
@@ -68,8 +66,8 @@ class ListingReceiptFormatterTest {
         year = 2126,
         zone = ZoneId.of("Asia/Tokyo"),
         text = ListingReceiptText(
-            numberLabel = "伝票番号", dateLabel = "受付日時", itemLabel = "品名", shelfLabel = "棚",
-            shelfName = "記憶の飲み物", sellerLabel = "出品者", fallbackSeller = "あなた",
+            numberLabel = "伝票番号", dateLabel = "受付日時", itemLabel = "品名",
+            sellerLabel = "出品者", fallbackSeller = "あなた",
             photoLabel = "写真", photoCount = "%1\$d枚", priceLabel = "価格", price = "¥0",
             storeLabel = "受付店", store = "MEMORY MART", countLabel = "出品した記憶", count = "1件",
             volumeLabel = "内容量", bodyQuote = "「%1\$s」",

@@ -1,5 +1,6 @@
 package jp.ac.memorymart.ui.detail
 
+import jp.ac.memorymart.domain.model.price
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ internal fun MarketPageBar(
 }
 
 @Composable
-internal fun MarketDetailInfo(post: MarketPost, category: String, age: TimeAgo) {
+internal fun MarketDetailInfo(post: MarketPost, age: TimeAgo) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -113,16 +114,9 @@ internal fun MarketDetailInfo(post: MarketPost, category: String, age: TimeAgo) 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.price_zero),
+                stringResource(R.string.price_yen, post.price),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                category,
-                modifier = Modifier.background(colors.secondary.copy(alpha = 0.12f), CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
             )
         }
         Text(
@@ -303,7 +297,7 @@ internal fun RelatedMarketRow(
 private fun MarketDetailInfoPreview() {
     MemoryMartTheme {
         val post = PreviewData.drink
-        MarketDetailInfo(post.copy(commentCount = 3), stringResource(R.string.market_category_drink), TimeAgo(TimeAgoUnit.HOUR, 2))
+        MarketDetailInfo(post.copy(commentCount = 3), TimeAgo(TimeAgoUnit.HOUR, 2))
     }
 }
 
@@ -330,6 +324,6 @@ private fun MarketSellerBlockPreview() {
 private fun RelatedMarketRowPreview() {
     MemoryMartTheme {
         val posts = PreviewData.posts
-        RelatedMarketRow(stringResource(R.string.market_same_category), posts, emptySet(), 0, {}, {})
+        RelatedMarketRow(stringResource(R.string.market_seller_posts), posts, emptySet(), 0, {}, {})
     }
 }

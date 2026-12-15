@@ -2,35 +2,30 @@ package jp.ac.memorymart.domain.model
 
 import java.io.File
 
-enum class MemoryCategory {
-    DRINK,
-    SNACK,
-    CAN,
-    DELIVERY,
-}
+/** 図案に対応する Canvas の輪郭。 */
+enum class PackageShape { BOTTLE, POUCH, CAN, BOX }
 
-/** ラベルに描く、記憶ごとの小さな図案。ベースは棚（カテゴリ）で決まる。 */
-enum class PackageMotif {
-    ORANGE,
-    CRESCENT_STAR,
-    UMBRELLA,
-    TOAST,
-    BUNTING,
-    SPEECH_BUBBLE_EMPTY,
-    POT,
-    KEY,
-    HOURGLASS,
-    ENVELOPE,
-    SPROUT,
-    SNOWFLAKE,
-    FIREWORK,
-    BICYCLE,
-    TV,
-    BELL,
-    MEDAL,
-    WATCH,
-    HEART,
-    CAPSULE,
+enum class PackageMotif(val packageShape: PackageShape) {
+    ORANGE(PackageShape.BOTTLE),
+    CRESCENT_STAR(PackageShape.BOTTLE),
+    UMBRELLA(PackageShape.BOTTLE),
+    TOAST(PackageShape.POUCH),
+    BUNTING(PackageShape.POUCH),
+    SPEECH_BUBBLE_EMPTY(PackageShape.CAN),
+    POT(PackageShape.CAN),
+    KEY(PackageShape.CAN),
+    HOURGLASS(PackageShape.BOX),
+    ENVELOPE(PackageShape.BOX),
+    SPROUT(PackageShape.BOX),
+    SNOWFLAKE(PackageShape.BOTTLE),
+    FIREWORK(PackageShape.BOTTLE),
+    BICYCLE(PackageShape.POUCH),
+    TV(PackageShape.POUCH),
+    BELL(PackageShape.POUCH),
+    MEDAL(PackageShape.CAN),
+    WATCH(PackageShape.CAN),
+    HEART(PackageShape.BOX),
+    CAPSULE(PackageShape.BOX),
 }
 
 enum class DeliveryStatus {
@@ -58,7 +53,6 @@ data class MemoryPhoto(
 
 data class Memory(
     val id: String,
-    val category: MemoryCategory,
     val motif: PackageMotif,
     val title: String,
     val recordNo: String,
@@ -84,5 +78,5 @@ data class SoldOutItem(
     val id: String,
     val title: String,
     /** 空の輪郭として描くパッケージ。母の声はスープ缶、祖父の笑い声はガラスの小瓶。 */
-    val category: MemoryCategory,
+    val packageShape: PackageShape,
 )

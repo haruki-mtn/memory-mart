@@ -2,7 +2,6 @@ package jp.ac.memorymart.domain.post
 
 import java.io.File
 import java.time.Year
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.MemoryPhoto
 
 internal enum class PostField(val limit: Int, val multiline: Boolean = false) {
@@ -11,10 +10,8 @@ internal enum class PostField(val limit: Int, val multiline: Boolean = false) {
 
 internal enum class PostVisibility(val apiValue: String) { PUBLIC("public"), PRIVATE("private") }
 
-internal data class PostCategoryChoice(val id: String, val name: String, val shelf: MemoryCategory?)
-
 internal data class PostSubmission(
-    val category: PostCategoryChoice,
+    val price: Int,
     val title: String,
     val content: String,
     val emotion: String,
@@ -27,13 +24,13 @@ internal data class PostSubmission(
 internal data class ApiPostDraft(
     val fields: Map<PostField, String> = emptyMap(),
     val year: String = "",
-    val category: PostCategoryChoice? = null,
+    val price: String = "",
     val visibility: PostVisibility = PostVisibility.PUBLIC,
     val photo: MemoryPhoto? = null,
     val audio: File? = null,
 ) {
     val hasInput get() = fields.values.any { it.isNotEmpty() } || year.isNotEmpty() ||
-        category != null || visibility != PostVisibility.PUBLIC || photo != null || audio != null
+        price.isNotEmpty() || visibility != PostVisibility.PUBLIC || photo != null || audio != null
 
     fun edit(field: PostField, value: String): ApiPostDraft {
         val text = if (field.multiline) value else value.replace(Regex("[\\r\\n]+"), " ")
@@ -51,15 +48,21 @@ internal object PostDraftValidator {
     fun validYear(text: String): Boolean = text.isEmpty() ||
         (text.length == 4 && (text.toIntOrNull() ?: 0) in FIRST_YEAR..currentYear)
 
+    fun parsePrice(text: String): Int? = when {
+        text.isEmpty() -> 0
+        text.any { it !in '0'..'9' } -> null
+        else -> text.toIntOrNull()
+    }
+
     fun submission(draft: ApiPostDraft): PostSubmission? {
         val photo = draft.photo?.localFile ?: return null
         val audio = draft.audio ?: return null
-        val category = draft.category ?: return null
+        val price = parsePrice(draft.price) ?: return null
         val title = draft.fields[PostField.TITLE].orEmpty().trim()
         val content = draft.fields[PostField.SUMMARY].orEmpty().trim()
-        if (title.isEmpty() || content.isEmpty() || !validYear(draft.year)) return null
+        if (title.isEmpty() || !validYear(draft.year)) return null
         return PostSubmission(
-            category, title, content, draft.fields[PostField.FEELING].orEmpty().trim(),
+            price, title, content, draft.fields[PostField.FEELING].orEmpty().trim(),
             draft.year.toIntOrNull(), draft.visibility, photo, audio,
         )
     }

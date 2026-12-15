@@ -37,7 +37,7 @@ fun IngredientLabel(
     )
     val volume = MemoryLabelFormatter.contentVolumeText(memory)
     val expiry = MemoryLabelFormatter.expiryText(
-        category = memory.category,
+        packageShape = memory.motif.packageShape,
         drink = stringResource(R.string.expiry_drink),
         snack = stringResource(R.string.expiry_snack),
         can = stringResource(R.string.expiry_can),

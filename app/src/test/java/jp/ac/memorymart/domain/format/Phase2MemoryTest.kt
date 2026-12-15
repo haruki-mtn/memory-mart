@@ -3,13 +3,11 @@ package jp.ac.memorymart.domain.format
 import jp.ac.memorymart.domain.model.UserMemory
 import jp.ac.memorymart.domain.model.toMemory
 import jp.ac.memorymart.domain.model.DeliveryStatus
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.MemoryLabelFormatter
 import jp.ac.memorymart.domain.format.RecordedAnswers
 import jp.ac.memorymart.domain.format.RecordNumbers
-import jp.ac.memorymart.domain.format.ShelfMotifs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,17 +22,8 @@ class Phase2MemoryTest {
     }
 
     @Test
-    fun eachShelfHasFiveMotifs() {
-        MemoryCategory.entries.forEach { category ->
-            val choices = ShelfMotifs.of(category)
-            assertEquals(5, choices.size)
-            assertEquals(5, choices.map { it.motif }.toSet().size)
-        }
-    }
-
-    @Test
     fun userMemoryMapsOntoTheExistingDetailShape() {
-        val saved = sample(category = MemoryCategory.SNACK, motif = PackageMotif.TOAST)
+        val saved = sample(motif = PackageMotif.TOAST)
         val memory = saved.toMemory()
         assertEquals("あなた", memory.recorderProfile)
         assertNull(memory.letterBody)
@@ -53,7 +42,6 @@ class Phase2MemoryTest {
     @Test
     fun deliveryMemoryUsesTheSlipAndTheAddressedQuestions() {
         val saved = sample(
-            category = MemoryCategory.DELIVERY,
             motif = PackageMotif.ENVELOPE,
             deliveryTo = "妹",
             handedOver = true,
@@ -68,7 +56,7 @@ class Phase2MemoryTest {
 
     @Test
     fun recordedAnswersStayInsideTheWrittenFields() {
-        val full = sample(category = MemoryCategory.DRINK, motif = PackageMotif.ORANGE)
+        val full = sample(motif = PackageMotif.ORANGE)
         assertEquals("記録によると、2026年11月の記憶です。", RecordedAnswers.answer(full, "いつの記憶ですか。").text)
         assertTrue(RecordedAnswers.answer(full, "どこでの記憶ですか。").hasRecord)
         assertEquals("記録によると、友人と一緒でした。", RecordedAnswers.answer(full, "誰と一緒でしたか。").text)
@@ -100,14 +88,12 @@ class Phase2MemoryTest {
     }
 
     private fun sample(
-        category: MemoryCategory,
         motif: PackageMotif,
         deliveryTo: String? = null,
         handedOver: Boolean? = null,
     ) = UserMemory(
         id = "11111111-2222-3333-4444-555555555555",
         ownerUid = "user",
-        category = category,
         motif = motif,
         title = "題",
         summary = "概要",

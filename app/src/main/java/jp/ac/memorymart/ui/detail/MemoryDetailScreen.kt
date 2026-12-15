@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,7 +53,6 @@ import jp.ac.memorymart.ui.theme.MemoryMartTheme
 @Composable
 private fun MemoryDetailScreen(
     memory: Memory,
-    categoryLabel: String,
     onAsk: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -131,13 +129,6 @@ private fun MemoryDetailScreen(
             } else {
                 MarketPostPhotoGallery(marketPost) { DetailIllustration(memory) }
             }
-            Text(
-                text = categoryLabel,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 0.4.sp,
-            )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = memory.title,
@@ -199,7 +190,7 @@ private fun MemoryDetailScreen(
 @Composable
 private fun DetailIllustration(memory: Memory) {
     PackageIllustration(
-        category = memory.category,
+        packageShape = memory.motif.packageShape,
         motif = memory.motif,
         state = IllustrationState.STOCKED,
         modifier = Modifier.fillMaxWidth().height(220.dp),
@@ -366,7 +357,6 @@ private fun MemoryDetailPreview() {
         MemoryDetailScreen(
             memory = post.memory,
             marketPost = post,
-            categoryLabel = stringResource(R.string.category_drink),
             onAsk = {},
             onBack = {},
             audioContent = {
@@ -385,7 +375,6 @@ private fun DeliveryDetailPreview() {
     MemoryMartTheme {
         MemoryDetailScreen(
             memory = PreviewData.letter,
-            categoryLabel = stringResource(R.string.category_delivery),
             onAsk = {},
             onBack = {},
         )
@@ -398,7 +387,6 @@ private fun UnsentDeliveryDetailPreview() {
     MemoryMartTheme {
         MemoryDetailScreen(
             memory = PreviewData.undelivered,
-            categoryLabel = stringResource(R.string.category_delivery),
             onAsk = {},
             onBack = {},
         )

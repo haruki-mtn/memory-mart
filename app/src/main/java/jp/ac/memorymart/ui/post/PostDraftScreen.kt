@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,8 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -65,14 +62,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.post.PostField
-import jp.ac.memorymart.domain.post.PostCategoryChoice
 import jp.ac.memorymart.domain.post.PostDraftValidator
 import jp.ac.memorymart.domain.post.PostVisibility
 import jp.ac.memorymart.ui.detail.MarketPageBar
 import jp.ac.memorymart.ui.detail.MemoryPlayback
-import jp.ac.memorymart.ui.shelf.titleRes
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 @Composable
@@ -136,8 +130,7 @@ internal fun PostDraftRoute(
         onClose = close,
         onOpenPhotos = { photoSheet = true },
         onRemovePhoto = model::removePhoto,
-        onCategory = model::selectCategory,
-        onRetryCategories = model::reloadCategories,
+        onPrice = model::editPrice,
         onEdit = model::edit,
         onYear = model::editYear,
         onVisibility = model::setVisibility,
@@ -217,8 +210,7 @@ private fun PostDraftScreen(
     onClose: () -> Unit,
     onOpenPhotos: () -> Unit,
     onRemovePhoto: () -> Unit,
-    onCategory: (PostCategoryChoice) -> Unit,
-    onRetryCategories: () -> Unit,
+    onPrice: (String) -> Unit,
     onEdit: (PostField, String) -> Unit,
     onYear: (String) -> Unit,
     onVisibility: (PostVisibility) -> Unit,
@@ -264,10 +256,9 @@ private fun PostDraftScreen(
             HorizontalDivider()
             RecordingField(state, playing, playbackFailed, onRecord, onStopRecording, onPlay, onSettings)
             HorizontalDivider()
-            CategoryField(state, onCategory, onRetryCategories)
             PostField.entries.forEach { field ->
                 DraftTextField(field, draft.fields[field].orEmpty(), onEdit,
-                    required = field != PostField.FEELING, enabled = state.editable)
+                    required = field == PostField.TITLE, enabled = state.editable)
             }
             val yearLabel = stringResource(R.string.post_recorded_year)
             val yearInvalid = !PostDraftValidator.validYear(draft.year)
@@ -288,57 +279,10 @@ private fun PostDraftScreen(
             }
             VisibilityField(draft.visibility, state.editable, onVisibility)
             HorizontalDivider()
-            PriceRow()
+            PriceRow(draft.price, onPrice, state.editable)
         }
     }
 }
-
-@Composable
-private fun CategoryField(state: PostFormState, onCategory: (PostCategoryChoice) -> Unit, onRetry: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        DraftHeading(stringResource(R.string.post_shelf), required = true)
-        when {
-            state.loadingCategories -> FormNote(R.string.post_loading_categories)
-            state.categories.isEmpty() -> {
-                FormNote(R.string.post_categories_failed)
-                FormAction(R.string.api_posts_retry, state.editable, onRetry)
-            }
-            else -> Box {
-                val selected = state.draft.category
-                TextButton(
-                    onClick = { expanded = true },
-                    enabled = state.editable,
-                    modifier = Modifier.heightIn(min = PostFormStyle.touch),
-                ) {
-                    Text(if (selected == null) stringResource(R.string.post_missing_shelf) else categoryLabel(selected))
-                }
-                DropdownMenu(
-                    expanded = expanded && state.editable,
-                    onDismissRequest = { expanded = false },
-                    modifier = Modifier.heightIn(max = 320.dp),
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
-                ) {
-                    state.categories.forEach { choice ->
-                        DropdownMenuItem(
-                            text = { Text(categoryLabel(choice)) },
-                            onClick = {
-                                expanded = false
-                                onCategory(choice)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun categoryLabel(choice: PostCategoryChoice): String =
-    choice.shelf?.let { stringResource(it.titleRes()) } ?: choice.name
 
 @Composable
 private fun RecordingField(
@@ -410,9 +354,9 @@ private fun FormAction(res: Int, enabled: Boolean = true, onClick: () -> Unit) {
 private fun PostDraftPreview() {
     MemoryMartTheme {
         PostDraftScreen(
-            state = PostFormState(loadingCategories = false, categories = listOf(PostCategoryChoice("drink", "", MemoryCategory.DRINK))),
+            state = PostFormState(),
             snackbar = remember { SnackbarHostState() },
-            onClose = {}, onOpenPhotos = {}, onRemovePhoto = {}, onCategory = {}, onRetryCategories = {},
+            onClose = {}, onOpenPhotos = {}, onRemovePhoto = {}, onPrice = {},
             onEdit = { _, _ -> }, onYear = {}, onVisibility = {}, onRecord = {}, onStopRecording = {}, onPlay = {},
             onSettings = {}, onSubmit = {},
         )

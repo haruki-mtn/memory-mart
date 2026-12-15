@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageShape
 import jp.ac.memorymart.domain.model.PackageMotif
 
 enum class IllustrationState {
@@ -40,7 +40,7 @@ enum class IllustrationState {
  */
 @Composable
 fun PackageIllustration(
-    category: MemoryCategory,
+    packageShape: PackageShape,
     motif: PackageMotif?,
     state: IllustrationState,
     modifier: Modifier = Modifier,
@@ -51,7 +51,7 @@ fun PackageIllustration(
     deliveryPivotY: Float = IllustrationStyle.productFootY,
     showGuides: Boolean = false,
 ) {
-    val description = stringResource(descriptionRes(category, motif, state))
+    val description = stringResource(descriptionRes(packageShape, motif, state))
     val line = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.secondary
     val palette = IllustrationPalette(
@@ -88,7 +88,7 @@ fun PackageIllustration(
                 description = description,
                 palette = palette,
                 guide = guide,
-                category = category,
+                packageShape = packageShape,
                 motif = motif,
                 state = state,
                 crop = true,
@@ -106,7 +106,7 @@ fun PackageIllustration(
             description = description,
             palette = palette,
             guide = guide,
-            category = category,
+            packageShape = packageShape,
             motif = motif,
             state = state,
             crop = false,
@@ -126,7 +126,7 @@ private fun IllustrationCanvas(
     description: String,
     palette: IllustrationPalette,
     guide: Color,
-    category: MemoryCategory,
+    packageShape: PackageShape,
     motif: PackageMotif?,
     state: IllustrationState,
     crop: Boolean,
@@ -169,27 +169,27 @@ private fun IllustrationCanvas(
                         phase = 0f,
                     ),
                 )
-                val drink = if (category == MemoryCategory.DRINK) orangeBottlePaths(base) else null
-                val snack = if (category == MemoryCategory.SNACK) snackPouchPaths(base) else null
-                val can = if (category == MemoryCategory.CAN) canTinPaths(base) else null
-                val box = if (category == MemoryCategory.DELIVERY) deliveryBoxPath(delivery) else null
+                val drink = if (packageShape == PackageShape.BOTTLE) orangeBottlePaths(base) else null
+                val snack = if (packageShape == PackageShape.POUCH) snackPouchPaths(base) else null
+                val can = if (packageShape == PackageShape.CAN) canTinPaths(base) else null
+                val box = if (packageShape == PackageShape.BOX) deliveryBoxPath(delivery) else null
                 val paint = fun DrawScope.() {
                     val soldOut = state == IllustrationState.SOLD_OUT
-                    when (category) {
-                        MemoryCategory.DRINK -> if (soldOut) {
+                    when (packageShape) {
+                        PackageShape.BOTTLE -> if (soldOut) {
                             drawOrangeBottleOutline(drink!!, palette.soldOut, dashStroke)
                         } else if (motif != null) {
                             drawOrangeBottle(base, drink!!, motif, palette, stockStroke, showFineDetail)
                         }
-                        MemoryCategory.SNACK -> if (!soldOut && motif != null) {
+                        PackageShape.POUCH -> if (!soldOut && motif != null) {
                             drawSnackPouch(base, snack!!, motif, palette, stockStroke, showFineDetail)
                         }
-                        MemoryCategory.CAN -> if (soldOut) {
+                        PackageShape.CAN -> if (soldOut) {
                             drawCanTinOutline(can!!, palette.soldOut, dashStroke)
                         } else if (motif != null) {
                             drawCanTin(base, can!!, motif, palette, stockStroke, showFineDetail)
                         }
-                        MemoryCategory.DELIVERY -> if (!soldOut && motif != null && box != null) {
+                        PackageShape.BOX -> if (!soldOut && motif != null && box != null) {
                             drawDeliveryBox(delivery, box, motif, palette, stockStroke, showFineDetail)
                         }
                     }
@@ -245,20 +245,20 @@ private fun DrawScope.drawViewportGuides(
 }
 
 private fun descriptionRes(
-    category: MemoryCategory,
+    packageShape: PackageShape,
     motif: PackageMotif?,
     state: IllustrationState,
 ): Int {
     if (state == IllustrationState.SOLD_OUT) {
-        return when (category) {
-            MemoryCategory.DRINK -> R.string.illustration_drink_empty
-            MemoryCategory.CAN -> R.string.illustration_can_empty
-            MemoryCategory.SNACK -> R.string.illustration_snack
-            MemoryCategory.DELIVERY -> R.string.illustration_delivery
+        return when (packageShape) {
+            PackageShape.BOTTLE -> R.string.illustration_drink_empty
+            PackageShape.CAN -> R.string.illustration_can_empty
+            PackageShape.POUCH -> R.string.illustration_snack
+            PackageShape.BOX -> R.string.illustration_delivery
         }
     }
-    return when (category) {
-        MemoryCategory.DRINK -> when (motif) {
+    return when (packageShape) {
+        PackageShape.BOTTLE -> when (motif) {
             PackageMotif.ORANGE -> R.string.illustration_drink_orange
             PackageMotif.CRESCENT_STAR -> R.string.illustration_drink_crescent
             PackageMotif.UMBRELLA -> R.string.illustration_drink_umbrella
@@ -266,7 +266,7 @@ private fun descriptionRes(
             PackageMotif.FIREWORK -> R.string.illustration_drink_firework
             else -> R.string.illustration_drink
         }
-        MemoryCategory.SNACK -> when (motif) {
+        PackageShape.POUCH -> when (motif) {
             PackageMotif.TOAST -> R.string.illustration_snack_toast
             PackageMotif.BUNTING -> R.string.illustration_snack_bunting
             PackageMotif.BICYCLE -> R.string.illustration_snack_bicycle
@@ -274,7 +274,7 @@ private fun descriptionRes(
             PackageMotif.BELL -> R.string.illustration_snack_bell
             else -> R.string.illustration_snack
         }
-        MemoryCategory.CAN -> when (motif) {
+        PackageShape.CAN -> when (motif) {
             PackageMotif.SPEECH_BUBBLE_EMPTY -> R.string.illustration_can_bubble
             PackageMotif.POT -> R.string.illustration_can_pot
             PackageMotif.KEY -> R.string.illustration_can_key
@@ -282,7 +282,7 @@ private fun descriptionRes(
             PackageMotif.WATCH -> R.string.illustration_can_watch
             else -> R.string.illustration_can
         }
-        MemoryCategory.DELIVERY -> when (motif) {
+        PackageShape.BOX -> when (motif) {
             PackageMotif.HEART -> R.string.illustration_delivery_heart
             PackageMotif.CAPSULE -> R.string.illustration_delivery_capsule
             else -> R.string.illustration_delivery

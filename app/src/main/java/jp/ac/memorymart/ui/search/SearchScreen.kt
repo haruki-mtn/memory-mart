@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +51,6 @@ import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.ui.home.PostReadMessage
-import jp.ac.memorymart.domain.search.SearchFilter
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.ui.home.MarketPostCard
 import jp.ac.memorymart.ui.main.MarketStyle
@@ -65,7 +62,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private const val SEARCH_FADE_MILLIS = 200
-private enum class SearchDialog { SORT, FILTER }
 
 @Composable
 internal fun SearchScreen(
@@ -84,7 +80,7 @@ internal fun SearchScreen(
     val suggestionScroll = rememberScrollState()
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    var dialog by remember { mutableStateOf<SearchDialog?>(null) }
+    var showSort by remember { mutableStateOf(false) }
 
     fun closeKeyboard() {
         focusManager.clearFocus()
@@ -103,12 +99,7 @@ internal fun SearchScreen(
         closeKeyboard()
     }
 
-    fun applyFilter(filter: SearchFilter) {
-        if (filter != state.filter) gridState.requestScrollToItem(0)
-        model.applyFilter(filter)
-    }
-
-    BackHandler(enabled = state.mode != SearchMode.LANDING && dialog == null, onBack = ::goBack)
+    BackHandler(enabled = state.mode != SearchMode.LANDING && !showSort, onBack = ::goBack)
     LaunchedEffect(model) {
         model.uiState.map { it.focusRequest }.distinctUntilChanged().filter { it }.collect {
             model.consumeFocusRequest()
@@ -158,29 +149,21 @@ internal fun SearchScreen(
                     }
                     SearchLanding(
                         state, ::submit, model::removeHistory, model::clearHistory,
-                        onCategory = {
-                            model.selectCategory(it)
-                            gridState.requestScrollToItem(0)
-                            closeKeyboard()
-                        },
                         scrollState = landingScroll,
                     )
                 }
                 SearchMode.SUGGEST -> SearchSuggestions(state.query, state.suggestions, ::submit, suggestionScroll)
                 SearchMode.RESULTS -> {
                     SearchToolbar(
-                        state.results.size, state.sort, state.filter.conditionCount,
-                        onSort = { dialog = SearchDialog.SORT },
-                        onFilter = { dialog = SearchDialog.FILTER },
+                        state.results.size, state.sort, onSort = { showSort = true },
                     )
-                    SearchConditions(state.filter, ::applyFilter)
                     if (state.status != PostLoadStatus.Ready) {
                         PostReadMessage(state.status, model::retry, Modifier.align(Alignment.CenterHorizontally))
                         if (state.results.isNotEmpty()) {
                             SearchResultsGrid(state, gridState, onOpenPost, model::toggleLike)
                         }
                     } else if (state.results.isEmpty()) {
-                        SearchEmptyResults(state.filter.conditionCount > 0) { applyFilter(SearchFilter()) }
+                        SearchEmptyResults()
                     } else {
                         SearchResultsGrid(state, gridState, onOpenPost, model::toggleLike)
                     }
@@ -189,25 +172,16 @@ internal fun SearchScreen(
         }
     }
 
-    when (dialog) {
-        SearchDialog.SORT -> SearchSortSheet(
+    if (showSort) {
+        SearchSortSheet(
             sort = state.sort,
             onSelect = {
                 if (it != state.sort) gridState.requestScrollToItem(0)
                 model.setSort(it)
-                dialog = null
+                showSort = false
             },
-            onDismiss = { dialog = null },
+            onDismiss = { showSort = false },
         )
-        SearchDialog.FILTER -> SearchFilterSheet(
-            state = state,
-            onApply = {
-                applyFilter(it)
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
-        null -> Unit
     }
 }
 
@@ -253,7 +227,7 @@ private fun SearchResultsGrid(
 }
 
 @Composable
-private fun SearchEmptyResults(canReset: Boolean, onReset: () -> Unit) {
+private fun SearchEmptyResults() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier.padding(horizontal = 24.dp),
@@ -271,18 +245,13 @@ private fun SearchEmptyResults(canReset: Boolean, onReset: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            if (canReset) {
-                TextButton(onClick = onReset, modifier = Modifier.heightIn(min = MarketStyle.minTouchTarget)) {
-                    Text(stringResource(R.string.search_reset_conditions))
-                }
-            }
         }
     }
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 360)
 @Composable
-private fun SearchEmptyResultsPreview() = MemoryMartTheme { SearchEmptyResults(true) {} }
+private fun SearchEmptyResultsPreview() = MemoryMartTheme { SearchEmptyResults() }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 480)
 @Composable

@@ -4,7 +4,6 @@ package jp.ac.memorymart.domain.model
 data class UserMemory(
     val id: String,
     val ownerUid: String,
-    val category: MemoryCategory,
     val motif: PackageMotif,
     val title: String,
     val summary: String,
@@ -28,7 +27,6 @@ fun UserMemory.toMemory(): Memory {
     val recordedAt = "${recordedYear}年${recordedMonth}月"
     return Memory(
         id = id,
-        category = category,
         motif = motif,
         title = title,
         recordNo = recordNo,
@@ -42,11 +40,11 @@ fun UserMemory.toMemory(): Memory {
         containsNote = feelingWord.orEmpty(),
         photos = emptyList(),
         audioCaption = null,
-        dialogue = dialogueQuestions(category).map { question ->
+        dialogue = dialogueQuestions(deliveryTo != null || handedOver != null).map { question ->
             DialogueEntry(question = question, answer = "", hasRecord = true)
         },
         letterBody = null,
-        delivery = if (category == MemoryCategory.DELIVERY) {
+        delivery = if (deliveryTo != null || handedOver != null) {
             DeliveryInfo(
                 to = deliveryTo?.trim().orEmpty(),
                 status = if (handedOver == true) DeliveryStatus.IN_TRANSIT else DeliveryStatus.NOT_SHIPPED,
@@ -57,10 +55,10 @@ fun UserMemory.toMemory(): Memory {
     )
 }
 
-fun dialogueQuestions(category: MemoryCategory): List<String> {
+fun dialogueQuestions(addressed: Boolean): List<String> {
     val shared = listOf("いつの記憶ですか。", "どこでの記憶ですか。")
     val tail = listOf("どんな気持ちでしたか。")
-    return if (category == MemoryCategory.DELIVERY) {
+    return if (addressed) {
         shared + listOf("誰に宛てた記憶ですか。", "渡されましたか。") + tail
     } else {
         shared + listOf("誰と一緒でしたか。") + tail

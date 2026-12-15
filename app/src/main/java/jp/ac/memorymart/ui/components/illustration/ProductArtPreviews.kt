@@ -16,66 +16,66 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageShape
 import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
 private data class ArtSlot(
     val title: String,
-    val category: MemoryCategory,
+    val packageShape: PackageShape,
     val motif: PackageMotif?,
     val state: IllustrationState = IllustrationState.STOCKED,
 )
 
 private val drinks = listOf(
-    ArtSlot("夏の海", MemoryCategory.DRINK, PackageMotif.ORANGE),
-    ArtSlot("雨上がりの匂い", MemoryCategory.DRINK, PackageMotif.UMBRELLA),
-    ArtSlot("夜更けの静けさ", MemoryCategory.DRINK, PackageMotif.CRESCENT_STAR),
-    ArtSlot("初雪の朝", MemoryCategory.DRINK, PackageMotif.SNOWFLAKE),
-    ArtSlot("花火の夜", MemoryCategory.DRINK, PackageMotif.FIREWORK),
+    ArtSlot("夏の海", PackageShape.BOTTLE, PackageMotif.ORANGE),
+    ArtSlot("雨上がりの匂い", PackageShape.BOTTLE, PackageMotif.UMBRELLA),
+    ArtSlot("夜更けの静けさ", PackageShape.BOTTLE, PackageMotif.CRESCENT_STAR),
+    ArtSlot("初雪の朝", PackageShape.BOTTLE, PackageMotif.SNOWFLAKE),
+    ArtSlot("花火の夜", PackageShape.BOTTLE, PackageMotif.FIREWORK),
 )
 
 private val snacks = listOf(
-    ArtSlot("日曜日の朝", MemoryCategory.SNACK, PackageMotif.TOAST),
-    ArtSlot("放課後の帰り道", MemoryCategory.SNACK, PackageMotif.BICYCLE),
-    ArtSlot("文化祭の前夜", MemoryCategory.SNACK, PackageMotif.BUNTING),
-    ArtSlot("夜のリビング", MemoryCategory.SNACK, PackageMotif.TV),
-    ArtSlot("昼休みの教室", MemoryCategory.SNACK, PackageMotif.BELL),
+    ArtSlot("日曜日の朝", PackageShape.POUCH, PackageMotif.TOAST),
+    ArtSlot("放課後の帰り道", PackageShape.POUCH, PackageMotif.BICYCLE),
+    ArtSlot("文化祭の前夜", PackageShape.POUCH, PackageMotif.BUNTING),
+    ArtSlot("夜のリビング", PackageShape.POUCH, PackageMotif.TV),
+    ArtSlot("昼休みの教室", PackageShape.POUCH, PackageMotif.BELL),
 )
 
 private val cans = listOf(
-    ArtSlot("言えなかった言葉", MemoryCategory.CAN, PackageMotif.SPEECH_BUBBLE_EMPTY),
-    ArtSlot("祖母のレシピ", MemoryCategory.CAN, PackageMotif.POT),
-    ArtSlot("初めての一人暮らし", MemoryCategory.CAN, PackageMotif.KEY),
-    ArtSlot("最後の試合", MemoryCategory.CAN, PackageMotif.MEDAL),
-    ArtSlot("父の腕時計", MemoryCategory.CAN, PackageMotif.WATCH),
+    ArtSlot("言えなかった言葉", PackageShape.CAN, PackageMotif.SPEECH_BUBBLE_EMPTY),
+    ArtSlot("祖母のレシピ", PackageShape.CAN, PackageMotif.POT),
+    ArtSlot("初めての一人暮らし", PackageShape.CAN, PackageMotif.KEY),
+    ArtSlot("最後の試合", PackageShape.CAN, PackageMotif.MEDAL),
+    ArtSlot("父の腕時計", PackageShape.CAN, PackageMotif.WATCH),
 )
 
 private val deliveries = listOf(
-    ArtSlot("100年後のあなたへ", MemoryCategory.DELIVERY, PackageMotif.HOURGLASS),
-    ArtSlot("出せなかった手紙", MemoryCategory.DELIVERY, PackageMotif.ENVELOPE),
-    ArtSlot("生まれてくる子へ", MemoryCategory.DELIVERY, PackageMotif.SPROUT),
-    ArtSlot("両親へのありがとう", MemoryCategory.DELIVERY, PackageMotif.HEART),
-    ArtSlot("十年後の自分へ", MemoryCategory.DELIVERY, PackageMotif.CAPSULE),
+    ArtSlot("100年後のあなたへ", PackageShape.BOX, PackageMotif.HOURGLASS),
+    ArtSlot("出せなかった手紙", PackageShape.BOX, PackageMotif.ENVELOPE),
+    ArtSlot("生まれてくる子へ", PackageShape.BOX, PackageMotif.SPROUT),
+    ArtSlot("両親へのありがとう", PackageShape.BOX, PackageMotif.HEART),
+    ArtSlot("十年後の自分へ", PackageShape.BOX, PackageMotif.CAPSULE),
 )
 
 private val newMarks = listOf(
-    ArtSlot("雪の結晶", MemoryCategory.DRINK, PackageMotif.SNOWFLAKE),
-    ArtSlot("花火", MemoryCategory.DRINK, PackageMotif.FIREWORK),
-    ArtSlot("自転車", MemoryCategory.SNACK, PackageMotif.BICYCLE),
-    ArtSlot("テレビ", MemoryCategory.SNACK, PackageMotif.TV),
-    ArtSlot("ベル", MemoryCategory.SNACK, PackageMotif.BELL),
-    ArtSlot("メダル", MemoryCategory.CAN, PackageMotif.MEDAL),
-    ArtSlot("腕時計", MemoryCategory.CAN, PackageMotif.WATCH),
-    ArtSlot("ハート", MemoryCategory.DELIVERY, PackageMotif.HEART),
-    ArtSlot("タイムカプセル", MemoryCategory.DELIVERY, PackageMotif.CAPSULE),
+    ArtSlot("雪の結晶", PackageShape.BOTTLE, PackageMotif.SNOWFLAKE),
+    ArtSlot("花火", PackageShape.BOTTLE, PackageMotif.FIREWORK),
+    ArtSlot("自転車", PackageShape.POUCH, PackageMotif.BICYCLE),
+    ArtSlot("テレビ", PackageShape.POUCH, PackageMotif.TV),
+    ArtSlot("ベル", PackageShape.POUCH, PackageMotif.BELL),
+    ArtSlot("メダル", PackageShape.CAN, PackageMotif.MEDAL),
+    ArtSlot("腕時計", PackageShape.CAN, PackageMotif.WATCH),
+    ArtSlot("ハート", PackageShape.BOX, PackageMotif.HEART),
+    ArtSlot("タイムカプセル", PackageShape.BOX, PackageMotif.CAPSULE),
 )
 
 @Composable
 private fun ArtCanvas(slot: ArtSlot, modifier: Modifier = Modifier) {
     PackageIllustration(
-        category = slot.category,
+        packageShape = slot.packageShape,
         motif = slot.motif,
         state = slot.state,
         modifier = modifier,
@@ -279,7 +279,7 @@ private fun PreviewSoldOutArts() {
             PreviewData.soldOutItems.forEach { item ->
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     PackageIllustration(
-                        category = item.category,
+                        packageShape = item.packageShape,
                         motif = null,
                         state = IllustrationState.SOLD_OUT,
                         modifier = Modifier

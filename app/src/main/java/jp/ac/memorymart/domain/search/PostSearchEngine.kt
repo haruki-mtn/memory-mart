@@ -1,37 +1,9 @@
 package jp.ac.memorymart.domain.search
 
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.MemoryCategory
-import jp.ac.memorymart.domain.model.shelf
-
-internal enum class SellerKind { ALL, OFFICIAL, USERS }
-
 internal enum class SearchSort { NEWEST, MOST_LIKED, OLDEST_MEMORY }
 
-internal data class SearchFilter(
-    val categories: Set<MemoryCategory> = emptySet(),
-    val excludeSoldOut: Boolean = false,
-    val sellerKind: SellerKind = SellerKind.ALL,
-) {
-    val conditionCount: Int
-        get() = categories.size + (if (excludeSoldOut) 1 else 0) +
-            (if (sellerKind != SellerKind.ALL) 1 else 0)
-
-    fun matches(post: MarketPost): Boolean {
-        if (post.isSoldOut && (excludeSoldOut || categories.isNotEmpty())) return false
-        if (categories.isNotEmpty() && post.shelf !in categories) return false
-        return when (sellerKind) {
-            SellerKind.ALL -> true
-            SellerKind.OFFICIAL -> post.seller.isOfficial
-            SellerKind.USERS -> !post.seller.isOfficial
-        }
-    }
-}
-
-internal class PostSearchEngine(
-    private val categoryNames: Map<MemoryCategory, String>,
-    private val companions: (MarketPost) -> List<String>,
-) {
+internal class PostSearchEngine {
     fun matchingPosts(posts: List<MarketPost>, query: String): List<MarketPost> {
         val normalized = SearchQueryNormalizer.normalize(query)
         if (normalized.isEmpty()) return posts
@@ -77,25 +49,10 @@ internal class PostSearchEngine(
 
     private fun searchFields(post: MarketPost): Sequence<String> = sequence {
         val memory = post.memory
-        yieldAll(suggestionFields(post))
-        if (!post.isSoldOut) {
-            yield(memory.summary)
-            yield(memory.background)
-            yieldAll(companions(post))
-            memory.delivery?.to?.let { yield(it) }
-            memory.letterBody?.let { yield(it) }
-            yield(categoryNames.getValue(memory.category))
-        }
-    }
-
-    private fun suggestionFields(post: MarketPost): Sequence<String> = sequence {
-        val memory = post.memory
         yield(memory.title)
         if (!post.isSoldOut) {
-            yieldAll(memory.ingredients)
-            yield(memory.containsNote)
-            yield(memory.place)
-            yield(post.seller.displayName)
+            yield(memory.summary)
+            yield(post.remote?.emotionContext ?: memory.containsNote)
         }
     }
 

@@ -4,7 +4,6 @@ import jp.ac.memorymart.data.repository.PostFeed
 import jp.ac.memorymart.domain.model.Comment
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Memory
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.MemoryPhoto
 import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.domain.model.Seller
@@ -15,7 +14,7 @@ internal object TestFixtures {
     val archive = Seller("archive", "Memory Archive（公式）", "", isOfficial = true)
     val photo = MemoryPhoto("fixture_photo", "窓の写真")
     val memory = Memory(
-        id = "window", category = MemoryCategory.DRINK, motif = PackageMotif.ORANGE,
+        id = "window", motif = PackageMotif.ORANGE,
         title = "朝の窓", recordNo = "MM-2026-T0001", recorderProfile = author.displayName,
         place = "窓辺", tags = listOf("朝"), recordedAt = "2026年1月", summary = "朝の 光が差した。",
         background = "窓を開けていた。", ingredients = listOf("窓", "光"), containsNote = "穏やか",
@@ -23,7 +22,7 @@ internal object TestFixtures {
         audioCaption = "風の音", dialogue = emptyList(),
     )
     val letter = memory.copy(
-        id = "letter", category = MemoryCategory.DELIVERY, motif = PackageMotif.ENVELOPE,
+        id = "letter", motif = PackageMotif.ENVELOPE,
         title = "白い手紙", summary = "台所に明かりがともった。", letterBody = "遠い町の灯りです。",
         recordedAt = "2025年12月", photos = emptyList(), audioCaption = null,
     )

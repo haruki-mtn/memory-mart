@@ -32,8 +32,8 @@ data class Memory(
     val memoryId: String,
     val title: String,
     val content: String,
-    val categoryId: String?,
-    val categoryName: String?,
+    val userId: String?,
+    val price: Int,
     val emotionContext: String,
     val recordedYear: Int?,
     val visibility: String,    // "public" or "private"
@@ -43,13 +43,21 @@ data class Memory(
     val createdAt: String?     // ISO date text, e.g. 2026-12-09T01:50:00.493Z
 )
 
-// A category choice (for the upload form and for filtering a search)
-data class Category(val categoryId: String, val name: String)
+data class ApiUser(val userId: String, val name: String?, val email: String?, val createdAt: String?)
+
+data class MediaLink(
+    val mediaId: String,
+    val mediaType: String,
+    val sortOrder: Int,
+    val downloadUrl: String,
+)
 
 // Short-lived links for viewing one memory (valid about 10 minutes)
 data class MemoryLinks(
     val photoUrl: String?,
-    val audioUrl: String?
+    val audioUrl: String?,
+    val media: List<MediaLink> = emptyList(),
+    val expiresInSeconds: Long = 600,
 )
 
 // Thrown when the backend or Blob Storage answers with an error
@@ -76,36 +84,39 @@ object MemoryApi {
 
     /** Memories the user may see (public ones plus their own), newest first. */
     suspend fun listMemories(): List<Memory> =
-        parseMemories(call("GET", "/memories").getJSONArray("memories"))
+        parseMemories(get("/memories").getJSONArray("memories"))
 
-    /**
-     * Search. Words are matched against title, content, feeling and category name.
-     * Several words separated by a space must all match.
-     * Pass categoryId to limit the search to one category.
-     */
-    suspend fun searchMemories(query: String, categoryId: String? = null): List<Memory> {
-        var path = "/search?q=" + URLEncoder.encode(query, "UTF-8")
-        if (categoryId != null) {
-            path += "&categoryId=" + URLEncoder.encode(categoryId, "UTF-8")
-        }
-        return parseMemories(call("GET", path).getJSONArray("memories"))
+    suspend fun searchMemories(query: String): List<Memory> {
+        val path = "/search?q=" + URLEncoder.encode(query, "UTF-8")
+        return parseMemories(get(path).getJSONArray("memories"))
     }
 
-    /** All categories, for the upload form and the search filter. */
-    suspend fun listCategories(): List<Category> {
-        val array = call("GET", "/categories").getJSONArray("categories")
-        return List(array.length()) { i ->
-            val o = array.getJSONObject(i)
-            Category(o.getString("categoryId"), o.optString("name", ""))
-        }
+    internal suspend fun getCurrentUser(user: FirebaseUser): ApiUser {
+        require(!user.isAnonymous)
+        val token = checkNotNull(user.getIdToken(false).await().token)
+        val json = get("/users/me", token)
+        return ApiUser(
+            json.getString("userId"), json.optionalText("name"),
+            json.optionalText("email"), json.optionalText("createdAt"),
+        )
     }
 
     /** Fresh photo and audio links for one memory. Do not store them. */
     suspend fun getDownloadLinks(memoryId: String): MemoryLinks {
-        val json = call("GET", "/memories/${encodedId(memoryId)}/download-urls")
+        val json = get("/memories/${encodedId(memoryId)}/download-urls")
+        val array = json.optJSONArray("media") ?: JSONArray()
+        val media = List(array.length()) { index ->
+            val entry = array.getJSONObject(index)
+            MediaLink(
+                entry.getString("mediaId"), entry.getString("mediaType"),
+                entry.getInt("sortOrder"), entry.getString("downloadUrl"),
+            )
+        }.sortedBy { it.sortOrder }
         return MemoryLinks(
-            photoUrl = if (json.isNull("photoDownloadUrl")) null else json.getString("photoDownloadUrl"),
-            audioUrl = if (json.isNull("audioDownloadUrl")) null else json.getString("audioDownloadUrl")
+            photoUrl = json.optionalText("photoDownloadUrl"),
+            audioUrl = json.optionalText("audioDownloadUrl"),
+            media = media,
+            expiresInSeconds = json.optLong("expiresInSeconds", 600),
         )
     }
 
@@ -118,10 +129,10 @@ object MemoryApi {
     /** Resume after creation with new upload URLs and verify both media files. */
     internal class SignedInWriter(private val owner: FirebaseUser) {
         suspend fun create(
-            title: String, content: String, categoryId: String, emotionContext: String,
+            title: String, content: String, price: Int, emotionContext: String,
             recordedYear: Int?, visibility: String,
         ): String {
-            val body = createBody(title, content, categoryId, emotionContext, recordedYear, visibility)
+            val body = createBody(title, content, price, emotionContext, recordedYear, visibility)
             return write("", "POST", body).getString("memoryId")
         }
 
@@ -129,9 +140,10 @@ object MemoryApi {
             val path = "/${encodedId(id)}"
             val urls = write("$path/upload-urls", "POST")
             putMedia(urls.getString("photoUploadUrl"), photo, "image/jpeg")
-            putMedia(urls.getString("audioUploadUrl"), audio, "audio/mp4")
-            if (write("$path/verify", "POST").getString("status") != "complete") {
-                throw MemoryApiException(409, "Upload incomplete")
+            putMedia(urls.getString("audioUploadUrl"), audio, "audio/mpeg")
+            val result = write("$path/verify", "POST")
+            if (result.getString("status") != "complete" || !result.getBoolean("hasPhoto") || !result.getBoolean("hasAudio")) {
+                throw IOException("Upload incomplete")
             }
         }
 
@@ -170,13 +182,14 @@ object MemoryApi {
     // ------------------------------------------------------------------
 
     private fun createBody(
-        title: String, content: String, categoryId: String, emotionContext: String,
+        title: String, content: String, price: Int, emotionContext: String,
         recordedYear: Int?, visibility: String,
     ): RequestBody {
+        require(title.isNotBlank() && price >= 0)
         val json = JSONObject()
             .put("title", title)
             .put("content", content)
-            .put("categoryId", categoryId)
+            .put("price", price)
             .put("emotionContext", emotionContext)
             .put("visibility", visibility)
         if (recordedYear != null) json.put("recordedYear", recordedYear)
@@ -190,8 +203,8 @@ object MemoryApi {
         memoryId = o.getString("memoryId"),
         title = o.optionalText("title").orEmpty(),
         content = o.optionalText("content").orEmpty(),
-        categoryId = if (o.isNull("categoryId")) null else o.getString("categoryId"),
-        categoryName = if (o.isNull("categoryName")) null else o.getString("categoryName"),
+        userId = o.optionalText("userId"),
+        price = o.optInt("price", 0),
         emotionContext = o.optionalText("emotionContext").orEmpty(),
         recordedYear = if (o.isNull("recordedYear")) null else o.getInt("recordedYear"),
         visibility = o.optionalText("visibility") ?: "private",
@@ -215,14 +228,14 @@ object MemoryApi {
     }
 
     // Sends one request to the backend with the login token attached
-    private suspend fun call(method: String, path: String, body: RequestBody? = null): JSONObject {
-        val token = idToken()
+    private suspend fun get(path: String): JSONObject = get(path, idToken())
+
+    private suspend fun get(path: String, token: String): JSONObject {
         return withContext(Dispatchers.IO) {
-            val requestBody = if (method == "GET") null else (body ?: "".toRequestBody())
             val request = Request.Builder()
                 .url(BASE_URL + path)
                 .header("Authorization", "Bearer $token")
-                .method(method, requestBody)
+                .get()
                 .build()
             client.newCall(request).awaitJson()
         }

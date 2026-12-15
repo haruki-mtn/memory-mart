@@ -1,6 +1,6 @@
 package jp.ac.memorymart.domain.format
 
-import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageShape
 import jp.ac.memorymart.TestFixtures
 import jp.ac.memorymart.domain.format.MemoryLabelFormatter
 import org.junit.Assert.assertEquals
@@ -63,11 +63,11 @@ class MemoryLabelFormatterTest {
     }
 
     @Test
-    fun expiryFollowsTheShelf() {
+    fun expiryFollowsThePackageShape() {
         assertEquals(
             "開封後は、お早めに",
             MemoryLabelFormatter.expiryText(
-                MemoryCategory.DRINK,
+                PackageShape.BOTTLE,
                 drink = "開封後は、お早めに",
                 snack = "思い出した、その日まで",
                 can = "開けるまで、ずっと",
@@ -77,7 +77,7 @@ class MemoryLabelFormatterTest {
         assertEquals(
             "思い出した、その日まで",
             MemoryLabelFormatter.expiryText(
-                MemoryCategory.SNACK,
+                PackageShape.POUCH,
                 drink = "開封後は、お早めに",
                 snack = "思い出した、その日まで",
                 can = "開けるまで、ずっと",
@@ -87,7 +87,7 @@ class MemoryLabelFormatterTest {
         assertEquals(
             "開けるまで、ずっと",
             MemoryLabelFormatter.expiryText(
-                MemoryCategory.CAN,
+                PackageShape.CAN,
                 drink = "開封後は、お早めに",
                 snack = "思い出した、その日まで",
                 can = "開けるまで、ずっと",
@@ -97,7 +97,7 @@ class MemoryLabelFormatterTest {
         assertEquals(
             "お届けするまで",
             MemoryLabelFormatter.expiryText(
-                MemoryCategory.DELIVERY,
+                PackageShape.BOX,
                 drink = "開封後は、お早めに",
                 snack = "思い出した、その日まで",
                 can = "開けるまで、ずっと",

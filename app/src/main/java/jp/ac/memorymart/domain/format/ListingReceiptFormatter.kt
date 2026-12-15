@@ -9,8 +9,6 @@ internal data class ListingReceiptText(
     val numberLabel: String,
     val dateLabel: String,
     val itemLabel: String,
-    val shelfLabel: String,
-    val shelfName: String,
     val sellerLabel: String,
     val fallbackSeller: String,
     val photoLabel: String,
@@ -54,7 +52,6 @@ internal object ListingReceiptFormatter {
             add(ListingReceiptField(text.numberLabel, memory.recordNo))
             add(ListingReceiptField(text.dateLabel, "$date $time"))
             add(ListingReceiptField(text.itemLabel, memory.title, isTitle = true))
-            add(ListingReceiptField(text.shelfLabel, text.shelfName))
             add(ListingReceiptField(text.sellerLabel, post.seller.displayName.ifBlank { text.fallbackSeller }))
             if (photoCount > 0) {
                 val count = String.format(Locale.JAPAN, text.photoCount, photoCount)

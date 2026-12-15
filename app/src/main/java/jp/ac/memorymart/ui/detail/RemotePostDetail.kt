@@ -1,5 +1,6 @@
 package jp.ac.memorymart.ui.detail
 
+import jp.ac.memorymart.domain.model.price
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,6 @@ import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.format.TimeAgoFormatter
 import jp.ac.memorymart.ui.components.MarketPostPhotoGallery
-import jp.ac.memorymart.ui.shelf.titleRes
 import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 import jp.ac.memorymart.ui.home.ageLabel
@@ -51,9 +51,8 @@ internal fun RemotePostDetail(
     onBack: () -> Unit,
     backLabel: String,
     deleting: Boolean = false,
-    deleteFailed: Boolean = false,
+    deleteError: Int? = null,
     onDelete: () -> Unit = {},
-    related: @Composable () -> Unit = {},
 ) {
     val remote = requireNotNull(post.remote)
     val now = rememberMarketTime()
@@ -72,7 +71,7 @@ internal fun RemotePostDetail(
             if (post.memory.title.isNotBlank()) {
                 Text(post.memory.title, style = MaterialTheme.typography.headlineSmall)
             }
-            Text(stringResource(R.string.price_zero), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.price_yen, post.price), style = MaterialTheme.typography.titleLarge)
             Text(post.seller.displayName, style = MaterialTheme.typography.bodyMedium)
             if (post.postedAtMillis != Long.MIN_VALUE) {
                 Text(ageLabel(TimeAgoFormatter.format(post.postedAtMillis, now)), style = MaterialTheme.typography.labelMedium)
@@ -84,8 +83,6 @@ internal fun RemotePostDetail(
             remote.recordedYear?.let {
                 RemoteDetailField(stringResource(R.string.api_label_year), stringResource(R.string.api_recorded_year, it))
             }
-            val shelf = remote.shelf?.let { stringResource(it.titleRes()) } ?: remote.categoryName
-            if (!shelf.isNullOrBlank()) RemoteDetailField(stringResource(R.string.search_category), shelf)
             if (remote.hasAudio) RemoteAudioButton(post)
             if (remote.isMine) {
                 TextButton(
@@ -95,11 +92,10 @@ internal fun RemotePostDetail(
                 ) {
                     Text(stringResource(if (deleting) R.string.post_deleting else R.string.post_delete_link))
                 }
-                if (deleteFailed) {
-                    Text(stringResource(R.string.post_delete_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (deleteError != null) {
+                    Text(stringResource(deleteError), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (!deleting) related()
         }
     }
     if (remote.isMine && confirming) {

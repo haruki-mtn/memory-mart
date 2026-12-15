@@ -1,6 +1,7 @@
 package jp.ac.memorymart.ui.navigation
 
 import androidx.compose.foundation.layout.padding
+import jp.ac.memorymart.data.repository.DeleteResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -39,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import jp.ac.memorymart.ui.profile.MarketSellerScreen
-import jp.ac.memorymart.ui.detail.RelatedMarketRow
 import jp.ac.memorymart.ui.detail.rememberMarketTime
 import jp.ac.memorymart.ui.soldout.SoldOutScreen
 
@@ -111,7 +111,7 @@ internal class CommentDraftViewModel : ViewModel() {
     var text by mutableStateOf("")
 }
 
-internal enum class PostDeletion { Idle, Deleting, Deleted, Failed }
+internal enum class PostDeletion { Idle, Deleting, Deleted, LinkedToProduct, Failed }
 
 internal class PostDeletionViewModel : ViewModel() {
     private val deletion = MutableStateFlow(PostDeletion.Idle)
@@ -122,7 +122,11 @@ internal class PostDeletionViewModel : ViewModel() {
         deletion.value = PostDeletion.Deleting
         viewModelScope.launch {
             try {
-                deletion.value = if (posts.deletePost(id)) PostDeletion.Deleted else PostDeletion.Failed
+                deletion.value = when (posts.deletePost(id)) {
+                    DeleteResult.Deleted -> PostDeletion.Deleted
+                    DeleteResult.LinkedToProduct -> PostDeletion.LinkedToProduct
+                    DeleteResult.Failed -> PostDeletion.Failed
+                }
             } finally {
                 if (deletion.value == PostDeletion.Deleting) deletion.value = PostDeletion.Idle
             }
@@ -156,24 +160,17 @@ internal fun MarketPostDetailRoute(
         return
     }
     key(post.remote.sessionRevision) {
-        val related = remember(post, feed.posts) { relatedMarketPosts(post, feed.posts).byCategory }
-        val now = rememberMarketTime()
         RemotePostDetail(
             post, id in feed.likedIds, { posts.toggleLike(id) },
             { navController.navigate(Routes.dialogue(id)) }, back, backLabel,
             deleting = deleteState == PostDeletion.Deleting,
-            deleteFailed = deleteState == PostDeletion.Failed,
+            deleteError = when (deleteState) {
+                PostDeletion.LinkedToProduct -> R.string.post_delete_linked
+                PostDeletion.Failed -> R.string.post_delete_failed
+                else -> null
+            },
             onDelete = { deletion.delete(posts, id) },
-        ) {
-            RelatedMarketRow(
-                title = stringResource(R.string.market_same_category),
-                posts = related,
-                likedIds = feed.likedIds,
-                nowMillis = now,
-                onOpen = navController::openMarketPost,
-                onLike = posts::toggleLike,
-            )
-        }
+        )
     }
 }
 

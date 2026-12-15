@@ -1,5 +1,8 @@
 package jp.ac.memorymart.ui.post
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import jp.ac.memorymart.domain.post.PostDraftValidator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,13 +106,22 @@ internal fun DraftTextField(
 }
 
 @Composable
-internal fun PriceRow() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            DraftHeading(stringResource(R.string.post_price))
-            Text(stringResource(R.string.price_zero), style = MaterialTheme.typography.titleMedium)
-        }
-    }
+internal fun PriceRow(value: String, onEdit: (String) -> Unit, enabled: Boolean) {
+    val label = stringResource(R.string.post_price_yen)
+    val invalid = PostDraftValidator.parsePrice(value) == null
+    TextField(
+        value = value,
+        onValueChange = onEdit,
+        label = { Text(label) },
+        placeholder = { Text(stringResource(R.string.price_zero)) },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        supportingText = if (invalid) {
+            { Text(stringResource(R.string.post_price_invalid), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else null,
+    )
 }
 
 private fun PostField.labelRes(): Int = when (this) {
@@ -120,7 +132,6 @@ private fun PostField.labelRes(): Int = when (this) {
 
 private fun PostField.requiredMessage(): Int = when (this) {
     PostField.TITLE -> R.string.post_missing_title
-    PostField.SUMMARY -> R.string.post_missing_summary
     else -> R.string.post_required
 }
 
@@ -133,5 +144,5 @@ private fun DraftFieldPreview() {
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun PriceRowPreview() {
-    MemoryMartTheme { PriceRow() }
+    MemoryMartTheme { PriceRow("500", {}, true) }
 }

@@ -12,7 +12,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.MemoryPhoto
 import jp.ac.memorymart.data.media.PhotoStore
 import jp.ac.memorymart.data.repository.PendingPost
@@ -20,7 +19,6 @@ import jp.ac.memorymart.data.repository.PostAttempt
 import jp.ac.memorymart.data.repository.PostWriter
 import jp.ac.memorymart.domain.post.ApiPostDraft
 import jp.ac.memorymart.domain.post.PostField
-import jp.ac.memorymart.domain.post.PostCategoryChoice
 import jp.ac.memorymart.domain.post.PostDraftValidator
 import jp.ac.memorymart.domain.post.PostVisibility
 import kotlinx.coroutines.CancellationException
@@ -39,8 +37,6 @@ import kotlinx.coroutines.withContext
 
 internal data class PostFormState(
     val draft: ApiPostDraft = ApiPostDraft(),
-    val categories: List<PostCategoryChoice> = emptyList(),
-    val loadingCategories: Boolean = true,
     val processingPhoto: Boolean = false,
     val elapsedSeconds: Int? = null,
     val microphoneDenied: Boolean = false,
@@ -49,8 +45,7 @@ internal data class PostFormState(
     val postedId: String? = null,
 ) {
     val editable get() = !sending && postedId == null
-    val canSubmit get() = editable && !loadingCategories && !processingPhoto && elapsedSeconds == null &&
-        categories.any { it.id == draft.category?.id } &&
+    val canSubmit get() = editable && !processingPhoto && elapsedSeconds == null &&
         PostDraftValidator.submission(draft) != null
 }
 
@@ -87,28 +82,10 @@ internal class PostDraftViewModel(
     )
     private var recording: Recording? = null
     private var timer: Job? = null
-    private var categoryJob: Job? = null
-
-    init { reloadCategories() }
-
-    fun reloadCategories() {
-        if (finished || !form.value.editable || categoryJob?.isActive == true) return
-        form.update { it.copy(loadingCategories = true) }
-        categoryJob = viewModelScope.launch {
-            val choices = try {
-                writer.categories()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyList()
-            }
-            form.update { it.copy(categories = choices, loadingCategories = false) }
-        }
-    }
 
     fun edit(field: PostField, value: String) = editDraft { it.edit(field, value) }
     fun editYear(value: String) = editDraft { it.editYear(value) }
-    fun selectCategory(category: PostCategoryChoice) = editDraft { it.copy(category = category) }
+    fun editPrice(value: String) = editDraft { it.copy(price = value) }
     fun setVisibility(visibility: PostVisibility) = editDraft { it.copy(visibility = visibility) }
 
     private fun editDraft(change: (ApiPostDraft) -> ApiPostDraft) {
@@ -121,9 +98,7 @@ internal class PostDraftViewModel(
                 putLong(REVISION, draftRevision)
                 for ((field, value) in updated.fields) putString(field.name, value)
                 putString("year", updated.year)
-                putString("categoryId", updated.category?.id)
-                putString("categoryName", updated.category?.name)
-                putString("shelf", updated.category?.shelf?.name)
+                putString("price", updated.price)
                 putString("visibility", updated.visibility.name)
                 putString("photo", updated.photo?.localFile?.name)
                 putString("audio", updated.audio?.name)
@@ -137,10 +112,7 @@ internal class PostDraftViewModel(
         return ApiPostDraft(
             fields = PostField.entries.associateWith { stored.getString(it.name).orEmpty() },
             year = stored.getString("year").orEmpty(),
-            category = stored.getString("categoryId")?.let { id ->
-                PostCategoryChoice(id, stored.getString("categoryName").orEmpty(),
-                    MemoryCategory.entries.firstOrNull { it.name == stored.getString("shelf") })
-            },
+            price = stored.getString("price").orEmpty(),
             visibility = PostVisibility.entries.firstOrNull { it.name == stored.getString("visibility") }
                 ?: PostVisibility.PUBLIC,
             photo = stored.getString("photo")?.let {

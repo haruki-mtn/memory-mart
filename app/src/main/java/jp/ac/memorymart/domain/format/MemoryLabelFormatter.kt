@@ -1,7 +1,7 @@
 package jp.ac.memorymart.domain.format
 
 import jp.ac.memorymart.domain.model.Memory
-import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageShape
 import java.util.Locale
 
 /**
@@ -30,16 +30,16 @@ object MemoryLabelFormatter {
     }
 
     fun expiryText(
-        category: MemoryCategory,
+        packageShape: PackageShape,
         drink: String,
         snack: String,
         can: String,
         delivery: String,
-    ): String = when (category) {
-        MemoryCategory.DRINK -> drink
-        MemoryCategory.SNACK -> snack
-        MemoryCategory.CAN -> can
-        MemoryCategory.DELIVERY -> delivery
+    ): String = when (packageShape) {
+        PackageShape.BOTTLE -> drink
+        PackageShape.POUCH -> snack
+        PackageShape.CAN -> can
+        PackageShape.BOX -> delivery
     }
 
     private fun characterCount(memory: Memory): Int {

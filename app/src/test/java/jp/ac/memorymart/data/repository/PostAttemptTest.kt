@@ -2,7 +2,6 @@ package jp.ac.memorymart.data.repository
 
 import java.io.File
 import java.io.IOException
-import jp.ac.memorymart.domain.post.PostCategoryChoice
 import jp.ac.memorymart.domain.post.PostSubmission
 import jp.ac.memorymart.domain.post.PostVisibility
 import kotlinx.coroutines.CompletableDeferred
@@ -117,7 +116,7 @@ class PostAttemptTest {
     }
 
     private val draft = PostSubmission(
-        category = PostCategoryChoice("category-1", "棚", null),
+        price = 500,
         title = "冬の日",
         content = "静かな夜",
         emotion = "",

@@ -71,6 +71,7 @@ object AppGraph {
         marketPosts = ApiPostRepository(
             local = marketStore,
             configured = firebaseEnabled,
+            currentUserId = { auth.currentUser.value?.userId },
             signedInOwner = { auth.currentUser.value?.uid },
             revision = (auth as? FirebaseAuthRepository)?.sessionRevision ?: MutableStateFlow(0L),
             labels = ApiPostLabels(

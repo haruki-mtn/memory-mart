@@ -18,7 +18,6 @@ import androidx.navigation.compose.navigation
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.data.repository.NotificationRepository
 import jp.ac.memorymart.data.repository.PostRepository
@@ -32,13 +31,11 @@ import jp.ac.memorymart.ui.main.marketTab
 import jp.ac.memorymart.ui.main.marketTabContentModifier
 import jp.ac.memorymart.ui.search.SearchScreen
 import jp.ac.memorymart.ui.search.SearchViewModel
-import jp.ac.memorymart.ui.shelf.chipRes
 
 internal const val RESET_MARKET_HOME = "resetMarketHome"
 private const val SCROLL_MARKET_HOME_TO_TOP = "scrollMarketHomeToTop"
 private const val TAB_FADE_MILLIS = 150
 private const val REQUEST_SEARCH_FOCUS = "requestSearchFocus"
-private val companionQuestion = Regex("誰と|誰かと|何人で|家族は何人")
 
 internal fun NavHostController.selectMarketTab(tab: MarketTab) {
     val currentTab = currentDestination?.marketTab()
@@ -100,13 +97,10 @@ internal fun NavGraphBuilder.marketGraph(
             )
         }
         composable(Routes.Search) { entry ->
-            val categoryNames = MemoryCategory.entries.associateWith { stringResource(it.chipRes()) }
-            val factory = remember(categoryNames) {
+            val factory = remember(posts, searchHistory) {
                 viewModelFactory {
                     initializer {
-                        SearchViewModel(posts, searchHistory, PostSearchEngine(categoryNames) { post ->
-                            recordedCompanions(post, posts)
-                        })
+                        SearchViewModel(posts, searchHistory, PostSearchEngine())
                     }
                 }
             }
@@ -169,14 +163,5 @@ internal fun NavGraphBuilder.marketGraph(
             )
         }
     }
-}
-
-private fun recordedCompanions(post: MarketPost, posts: PostRepository): List<String> {
-    if (!post.seller.isOfficial) {
-        return listOfNotNull(posts.getRecord(post.id)?.companions)
-    }
-    return post.memory.dialogue
-        .filter { it.hasRecord && companionQuestion.containsMatchIn(it.question) }
-        .map { it.answer }
 }
 

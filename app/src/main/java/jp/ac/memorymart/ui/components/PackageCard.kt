@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import jp.ac.memorymart.domain.model.MemoryCategory
+import jp.ac.memorymart.domain.model.PackageShape
 import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.ui.components.illustration.IllustrationState
 import jp.ac.memorymart.ui.components.illustration.PackageIllustration
@@ -37,7 +37,7 @@ fun MemoryPackageCard(
     priceLabel: String,
     seenLabel: String,
     seen: Boolean,
-    category: MemoryCategory,
+    packageShape: PackageShape,
     motif: PackageMotif,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -74,7 +74,7 @@ fun MemoryPackageCard(
             verticalArrangement = Arrangement.spacedBy(ShelfCardStyle.contentGap.dp),
         ) {
             ShelfCardIllustration(
-                category = category,
+                packageShape = packageShape,
                 motif = motif,
                 state = IllustrationState.STOCKED,
                 showGuides = showGuides,
@@ -119,7 +119,7 @@ fun MemoryPackageCard(
 fun SoldOutPackageCard(
     title: String,
     soldOutLabel: String,
-    category: MemoryCategory,
+    packageShape: PackageShape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showGuides: Boolean = false,
@@ -141,7 +141,7 @@ fun SoldOutPackageCard(
         verticalArrangement = Arrangement.spacedBy(ShelfCardStyle.contentGap.dp),
     ) {
         ShelfCardIllustration(
-            category = category,
+            packageShape = packageShape,
             motif = null,
             state = IllustrationState.SOLD_OUT,
             showGuides = showGuides,
@@ -171,13 +171,13 @@ fun SoldOutPackageCard(
 
 @Composable
 private fun ShelfCardIllustration(
-    category: MemoryCategory,
+    packageShape: PackageShape,
     motif: PackageMotif?,
     state: IllustrationState,
     showGuides: Boolean,
 ) {
     PackageIllustration(
-        category = category,
+        packageShape = packageShape,
         motif = motif,
         state = state,
         modifier = Modifier.fillMaxWidth(),

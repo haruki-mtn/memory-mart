@@ -97,7 +97,9 @@ private fun RemotePostImages(
             }
         }
         val current = links
-        val photos = listOfNotNull(current?.photoUrl?.let { ResolvedMarketPhoto(it, caption) })
+        val photos = current?.media.orEmpty().filter { it.mediaType == "photo" }
+            .map { ResolvedMarketPhoto(it.downloadUrl, caption) }
+            .ifEmpty { listOfNotNull(current?.photoUrl?.let { ResolvedMarketPhoto(it, caption) }) }
         key(failedLinks != null) {
             content(photos) {
                 links = null

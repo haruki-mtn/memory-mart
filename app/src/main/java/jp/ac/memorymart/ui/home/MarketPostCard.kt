@@ -1,5 +1,6 @@
 package jp.ac.memorymart.ui.home
 
+import jp.ac.memorymart.domain.model.price
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,7 @@ internal fun MarketPostCard(
             if (!remotePhoto || visible) MarketCardArtwork(post) else MarketPostIllustration(post)
             if (post.isSoldOut) SoldOutRibbon(Modifier.align(Alignment.TopStart))
             Text(
-                text = stringResource(R.string.price_zero),
+                text = stringResource(R.string.price_yen, post.price),
                 modifier = Modifier.align(Alignment.BottomStart).padding(7.dp)
                     .background(colors.onSurface.copy(alpha = 0.82f), CircleShape)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -97,7 +98,7 @@ internal fun MarketPostCard(
                 count = post.likeCount,
                 liked = liked,
                 onToggle = onToggleLike,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier.align(Alignment.TopEnd),
                 hapticFeedback = hapticFeedback,
             )
         }
@@ -130,16 +131,12 @@ internal fun MarketPostCard(
                 maxLines = 1,
             )
         }
-        val categoryName = post.remote?.categoryName
         if (post.remote?.isPrivate == true) {
             Text(
                 stringResource(R.string.post_private),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
             )
-        }
-        if (post.remote?.shelf == null && !categoryName.isNullOrBlank()) {
-            Text(categoryName, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -161,7 +158,7 @@ private fun BoxScope.MarketCardArtwork(post: MarketPost) {
 @Composable
 internal fun MarketPostIllustration(post: MarketPost) {
     PackageIllustration(
-        category = post.memory.category,
+        packageShape = post.memory.motif.packageShape,
         motif = post.memory.motif.takeUnless { post.isSoldOut },
         state = if (post.isSoldOut) IllustrationState.SOLD_OUT else IllustrationState.STOCKED,
         modifier = Modifier.padding(MarketStyle.artworkPadding)

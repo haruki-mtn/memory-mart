@@ -6,7 +6,11 @@
     <string name="brand_archive">MEMORY ARCHIVE</string>
     <string name="year_label">2126</string>
     <string name="price_zero">¥0</string>
-
+    <string name="price_yen">¥%1$,d</string>
+    <string name="post_price_yen">価格（円）</string>
+    <string name="post_price_invalid">0〜2,147,483,647の整数を半角で入力してください。</string>
+    <string name="account_user_id">ユーザーID</string>
+    <string name="post_delete_linked">商品に紐付いているため、この記憶は削除できません。</string>
     <string name="entrance_logo_description">%1$s のロゴ</string>
     <string name="entrance_welcome_label">WELCOME</string>
     <string name="entrance_welcome_back">おかえりなさい。</string>
@@ -15,23 +19,6 @@
 
     <string name="shelf_seen">済</string>
 
-    <string name="category_drink_label">MEMORY DRINK</string>
-    <string name="category_drink">記憶の飲み物</string>
-    <string name="category_drink_pop">その場の空気を、飲み込んだ記憶。</string>
-    <string name="category_snack_label">MEMORY SNACK</string>
-    <string name="category_snack">記憶のスナック</string>
-    <string name="category_snack_pop">何気ない日常の、ひとかけら。</string>
-    <string name="category_can_label">MEMORY CAN</string>
-    <string name="category_can">記憶の缶詰</string>
-    <string name="category_can_pop">しまっておいた、長く残したい記憶。</string>
-    <string name="category_delivery_label">MEMORY DELIVERY</string>
-    <string name="category_delivery">記憶のお届け物</string>
-    <string name="category_delivery_pop">誰かに、届けたい記憶。</string>
-
-    <string name="chip_drink">飲み物</string>
-    <string name="chip_snack">スナック</string>
-    <string name="chip_can">缶詰</string>
-    <string name="chip_delivery">お届け物</string>
 
     <string name="delivery_to_label">お届け先</string>
     <string name="delivery_status_label">配達状況</string>
@@ -80,7 +67,6 @@
     <string name="listing_receipt_note_view">出品した記憶は、マイページの「出品した記憶」から見られます。</string>
     <string name="listing_receipt_note_delete">出品の削除は、記憶の詳細ページから行えます。</string>
     <string name="listing_receipt_stamp">受付済</string>
-    <string name="listing_receipt_shelf_label">棚</string>
     <string name="listing_receipt_seller_label">出品者</string>
     <string name="listing_receipt_seller_fallback">あなた</string>
     <string name="listing_receipt_photo_label">写真</string>
@@ -181,10 +167,7 @@
     <string name="market_about_label_about">ABOUT</string>
     <string name="market_about_heading_about">%1$sとは</string>
     <string name="market_about_intro">ここは、2126年の架空のコンビニ。棚に並んでいるのは、100年前、2026年を生きていた誰かの「記憶」です。</string>
-    <string name="market_about_price">値段は、すべて ¥0。記憶に、値段はつけられないからです。</string>
     <string name="market_about_invite">あなたも、自分の記憶を出品できます。いまの何気ない一日が、100年後の誰かにとって、かけがえのない記憶になるかもしれません。</string>
-    <string name="market_about_label_shelves">SHELVES</string>
-    <string name="market_about_heading_shelves">4つの棚</string>
     <string name="market_about_label_how_to">HOW TO</string>
     <string name="market_about_heading_how_to">使い方</string>
     <string name="market_about_step_number">%1$d</string>
@@ -235,15 +218,12 @@
     <string name="post_camera">カメラで撮る</string>
     <string name="post_library">ライブラリから選ぶ</string>
     <string name="post_cancel">キャンセル</string>
-    <string name="post_shelf">棚</string>
     <string name="post_title">題名</string>
     <string name="post_summary">概要</string>
     <string name="post_feeling">気持ち</string>
     <string name="post_price">価格</string>
     <string name="post_counter">%1$d/%2$d</string>
-    <string name="post_missing_shelf">棚を選んでください</string>
     <string name="post_missing_title">題名を入力してください</string>
-    <string name="post_missing_summary">概要を入力してください</string>
     <string name="post_discard_message">入力した内容は破棄されます。</string>
     <string name="post_discard">破棄する</string>
     <string name="post_continue">続ける</string>
@@ -262,29 +242,16 @@
     <string name="search_history">最近の検索</string>
     <string name="search_clear_history">すべて削除</string>
     <string name="search_delete_history">履歴を削除：%1$s</string>
-    <string name="search_categories">カテゴリからさがす</string>
     <string name="search_submit_query">『%1$s』でさがす</string>
     <string name="search_result_count">%1$d件</string>
     <string name="search_sort">並び替え</string>
     <string name="search_sort_button">%1$s ▾</string>
-    <string name="search_filter">絞り込み</string>
-    <string name="search_condition_count">%1$d</string>
-    <string name="search_remove_condition">条件を外す：%1$s</string>
     <string name="search_newest">新着順</string>
     <string name="search_most_liked">いいねの多い順</string>
     <string name="search_oldest">古い記憶から</string>
-    <string name="search_category">カテゴリ</string>
-    <string name="search_reset">リセット</string>
-    <string name="search_view_count">%1$d件を見る</string>
     <string name="search_no_results">見つかりませんでした</string>
-    <string name="search_no_results_hint">別のキーワードに変えるか、絞り込みを見直してみてください。</string>
-    <string name="search_reset_conditions">条件をリセット</string>
+    <string name="search_no_results_hint">別のキーワードでさがしてみてください。</string>
     <string name="search_back_to_results">検索結果へ戻る</string>
-    <string name="market_category_all">すべて</string>
-    <string name="market_category_drink">飲み物</string>
-    <string name="market_category_snack">スナック</string>
-    <string name="market_category_can">缶詰</string>
-    <string name="market_category_delivery">お届け物</string>
     <string name="market_like">いいねする</string>
     <string name="market_unlike">いいねを取り消す</string>
     <string name="market_detail_info">♡ %1$d ・ コメント %2$d ・ %3$s</string>
@@ -292,7 +259,6 @@
     <string name="market_official">公式</string>
     <string name="market_open_seller">%1$sの出品者ページを開く</string>
     <string name="market_archive_other">Memory Archive（公式）のほかの記憶</string>
-    <string name="market_same_category">同じ棚の記憶</string>
     <string name="market_see_all">すべて見る</string>
     <string name="market_seller_stats">出品 %1$d件 ／ いいね 合計 %2$d</string>
     <string name="market_seller_posts">出品した記憶</string>
@@ -317,7 +283,6 @@
     <string name="market_age_hours">%1$d時間前</string>
     <string name="market_age_days">%1$d日前</string>
     <string name="market_age_weeks">%1$d週間前</string>
-    <string name="api_search_apply">適用する</string>
     <string name="api_posts_loading">記憶を読み込んでいます。</string>
     <string name="api_posts_empty">まだ、記憶がありません。</string>
     <string name="api_posts_failed">記憶を読み込めませんでした。</string>
@@ -346,8 +311,6 @@
     <string name="post_record_too_short">1秒以上録音してください。</string>
     <string name="post_mic_denied">録音するには、マイクの許可が必要です。</string>
     <string name="post_mic_settings">設定を開く</string>
-    <string name="post_loading_categories">棚を読み込んでいます…</string>
-    <string name="post_categories_failed">棚を読み込めませんでした。</string>
     <string name="post_recorded_year">記録した年</string>
     <string name="post_year_invalid">%1$d〜%2$dの西暦4桁で入力してください。</string>
     <string name="post_visibility">公開範囲</string>

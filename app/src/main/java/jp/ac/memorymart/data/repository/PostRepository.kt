@@ -23,6 +23,7 @@ data class PostFeed(
 )
 
 enum class PostLoadStatus { Loading, Ready, Failed, Unauthorized, Unconfigured }
+enum class DeleteResult { Deleted, LinkedToProduct, Failed }
 
 interface PostRepository {
     val currentSeller: Seller
@@ -31,7 +32,7 @@ interface PostRepository {
     fun observePosts(): Flow<List<MarketPost>> = feed.map { it.posts }
     fun getPost(id: String): MarketPost?
     fun getRecord(id: String): UserMemory? = feed.value.recordsByPost[id]
-    suspend fun deletePost(id: String): Boolean = false
+    suspend fun deletePost(id: String): DeleteResult = DeleteResult.Failed
     fun getSeller(id: String): Seller? =
         currentSeller.takeIf { it.id == id } ?: feed.value.posts.firstNotNullOfOrNull { post ->
             post.seller.takeIf { it.id == id }

@@ -23,8 +23,8 @@ data class MarketPost(
 
 /** 閲覧 API から受け取る項目。期限つきの URL はここに保持しない。 */
 data class RemotePostInfo(
-    val shelf: MemoryCategory?,
-    val categoryName: String?,
+    val userId: String?,
+    val price: Int,
     val recordedYear: Int?,
     val emotionContext: String,
     val hasPhoto: Boolean,
@@ -34,5 +34,4 @@ data class RemotePostInfo(
     val isPrivate: Boolean = false,
 )
 
-val MarketPost.shelf: MemoryCategory?
-    get() = if (remote == null) memory.category else remote.shelf
+val MarketPost.price: Int get() = remote?.price ?: 0

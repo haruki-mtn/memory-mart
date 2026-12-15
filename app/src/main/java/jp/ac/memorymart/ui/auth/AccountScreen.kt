@@ -122,6 +122,7 @@ private fun AccountScreen(user: AuthUser, onSignOut: () -> Unit, onBack: () -> U
                     user.email.orEmpty().ifBlank { stringResource(R.string.account_name_missing) },
                     singleLine = true,
                 )
+                user.userId?.let { AccountInfo(stringResource(R.string.account_user_id), it) }
                 AccountInfo(stringResource(R.string.account_sign_in_method), stringResource(R.string.account_sign_in_email))
             }
             Column {

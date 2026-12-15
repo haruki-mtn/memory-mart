@@ -3,15 +3,12 @@ package jp.ac.memorymart.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import jp.ac.memorymart.domain.model.MarketPost
-import jp.ac.memorymart.domain.model.MemoryCategory
 import jp.ac.memorymart.data.repository.CloudPosts
-import jp.ac.memorymart.data.repository.PostFeed
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.data.repository.PostReadException
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.SearchHistoryRepository
 import jp.ac.memorymart.domain.search.PostSearchEngine
-import jp.ac.memorymart.domain.search.SearchFilter
 import jp.ac.memorymart.domain.search.SearchQueryNormalizer
 import jp.ac.memorymart.domain.search.SearchSort
 import kotlinx.coroutines.Job
@@ -26,18 +23,14 @@ internal enum class SearchMode { LANDING, SUGGEST, RESULTS }
 internal data class SearchUiState(
     val query: String = "",
     val mode: SearchMode = SearchMode.LANDING,
-    val filter: SearchFilter = SearchFilter(),
     val sort: SearchSort = SearchSort.NEWEST,
     val history: List<String> = emptyList(),
     val results: List<MarketPost> = emptyList(),
     val focusRequest: Boolean = false,
     val likedIds: Set<String> = emptySet(),
     val suggestions: List<String> = emptyList(),
-    val matches: List<MarketPost> = emptyList(),
     val status: PostLoadStatus = PostLoadStatus.Ready,
-) {
-    fun countFor(filter: SearchFilter): Int = matches.count(filter::matches)
-}
+)
 
 internal class SearchViewModel(
     private val posts: PostRepository,
@@ -89,17 +82,6 @@ internal class SearchViewModel(
         return true
     }
 
-    fun selectCategory(category: MemoryCategory) {
-        state.update { it.copy(query = "", mode = SearchMode.RESULTS, filter = SearchFilter(setOf(category))) }
-        runSearch()
-    }
-
-    fun applyFilter(filter: SearchFilter) {
-        if (filter == state.value.filter) return
-        state.update { it.copy(filter = filter) }
-        runSearch()
-    }
-
     fun setSort(sort: SearchSort) {
         state.update { derive(it.copy(sort = sort)) }
     }
@@ -110,7 +92,7 @@ internal class SearchViewModel(
     }
 
     fun returnToLanding() {
-        state.update { it.copy(filter = SearchFilter(), sort = SearchSort.NEWEST) }
+        state.update { it.copy(sort = SearchSort.NEWEST) }
         changeMode(SearchMode.LANDING, "")
     }
 
@@ -144,7 +126,7 @@ internal class SearchViewModel(
         val revision = feed.sessionRevision
         searchJob = viewModelScope.launch {
             try {
-                val hits = cloud.search(request.query, request.filter.categories.singleOrNull())
+                val hits = cloud.search(request.query)
                 if (posts.feed.value.sessionRevision != revision) return@launch
                 feed = posts.feed.value
                 remoteIds = hits.map { it.id }
@@ -160,32 +142,21 @@ internal class SearchViewModel(
     private fun derive(current: SearchUiState): SearchUiState {
         val base = current.copy(likedIds = feed.likedIds)
         if (base.mode == SearchMode.LANDING) {
-            return base.copy(suggestions = emptyList(), results = emptyList(), matches = emptyList(), status = feed.status)
+            return base.copy(suggestions = emptyList(), results = emptyList(), status = feed.status)
         }
         if (base.mode == SearchMode.SUGGEST) {
             return base.copy(
                 suggestions = engine.titleSuggestions((feed.posts + feed.searchedPosts.values).distinctBy { it.id }, base.query),
                 results = emptyList(),
-                matches = emptyList(),
                 status = feed.status,
             )
         }
         val byKeyword = cloud != null && base.query.isNotBlank()
-        val (local, remote) = if (byKeyword) {
-            engine.matchingPosts(feed.posts.filter { it.remote == null }, base.query) to
-                remoteIds.mapNotNull(feed.searchedPosts::get)
-        } else {
-            engine.matchingPosts(feed.posts, base.query).partition { it.remote == null }
-        }
-        val filteredLocal = local.filter(base.filter::matches)
-        val filteredRemote = remote.filter(base.filter::matches)
-        val results = if (base.sort == SearchSort.NEWEST) {
-            engine.sort(filteredLocal, base.sort) + engine.sort(filteredRemote, base.sort)
-        } else engine.sort(filteredLocal + filteredRemote, base.sort)
+        val matches = if (byKeyword) remoteIds.mapNotNull(feed.searchedPosts::get)
+            else engine.matchingPosts(feed.posts, base.query)
         return base.copy(
             suggestions = emptyList(),
-            matches = local + remote,
-            results = results,
+            results = engine.sort(matches, base.sort),
             status = if (byKeyword) base.status else feed.status,
         )
     }
