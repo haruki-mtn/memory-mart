@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,18 +25,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.dialogue.DialogueProvider
-import jp.ac.memorymart.data.model.Memory
-import jp.ac.memorymart.data.sample.SampleMemories
+import jp.ac.memorymart.domain.model.Memory
 import jp.ac.memorymart.ui.components.ArchiveBubble
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.MartTextButton
 import jp.ac.memorymart.ui.components.VisitorBubble
 import jp.ac.memorymart.ui.components.rememberLightTick
-import jp.ac.memorymart.ui.market.MarketPageBar
+import jp.ac.memorymart.ui.detail.MarketPageBar
+import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
 
@@ -45,8 +48,10 @@ fun AiDialogueRoute(
     provider: DialogueProvider,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current),
 ) {
     val viewModel: DialogueViewModel = viewModel(
+        viewModelStoreOwner = owner,
         factory = DialogueViewModel.factory(memory, provider),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,7 +109,7 @@ fun AiDialogueScreen(
                                         onAsk(question)
                                     },
                                     enabled = !state.waiting,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(MartDimens.corner),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 ) {
@@ -163,16 +168,16 @@ fun AiDialogueScreen(
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "対話")
 @Composable
 private fun AiDialoguePreview() {
-    val memory = SampleMemories.all.first()
+    val memory = PreviewData.drink.memory
     MemoryMartTheme {
         AiDialogueScreen(
             state = DialogueUiState(
                 memoryTitle = memory.title,
                 lines = listOf(
-                    DialogueLine.Visitor(id = 1, text = memory.dialogue[2].question),
+                    DialogueLine.Visitor(id = 1, text = memory.dialogue[1].question),
                     DialogueLine.Archive(
                         id = 2,
-                        text = memory.dialogue[2].answer,
+                        text = memory.dialogue[1].answer,
                         hasRecord = false,
                     ),
                 ),

@@ -1,7 +1,6 @@
 package jp.ac.memorymart.ui.components.illustration
 
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
@@ -15,10 +14,6 @@ internal fun Frame.circleRect(cx: Float, cy: Float, radiusOverWidth: Float): Rec
     val radius = width * radiusOverWidth
     val center = o(cx, cy)
     return Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius)
-}
-
-internal fun circlePath(center: Offset, radius: Float): Path = Path().apply {
-    addOval(Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius))
 }
 
 /**
@@ -103,15 +98,6 @@ internal fun Frame.roundRectPath(
             cornerRadius = CornerRadius(radius, radius),
         ),
     )
-}
-
-internal fun Frame.polygonPath(points: List<Pair<Float, Float>>): Path = Path().apply {
-    points.forEachIndexed { index, point ->
-        val px = x(point.first)
-        val py = y(point.second)
-        if (index == 0) moveTo(px, py) else lineTo(px, py)
-    }
-    close()
 }
 
 /** 現在位置は (fromX, baseY)。山を [teeth] 個並べて (toX, baseY) まで進む。 */

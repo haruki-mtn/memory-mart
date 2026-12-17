@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.PackageMotif
 
 internal fun deliveryBoxPath(frame: Frame): Path {
     val rect = Rect(frame.x(0.16f), frame.y(0.18f), frame.x(0.84f), frame.y(0.86f))

@@ -3,7 +3,7 @@ package jp.ac.memorymart.ui.components.illustration
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.PackageMotif
 import kotlin.math.roundToInt
 
 /**

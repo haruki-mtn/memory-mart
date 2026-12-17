@@ -1,0 +1,105 @@
+# prompt_R17：フェーズ2 ディレクトリ（package）構造の整理とファイル移動
+
+## 目的
+コードの中身は変えずに、ファイルを役割ごとの package に移し、API 通信前提の構成に整える。**移動と、それに伴う `package` 宣言・`import` の修正だけを行う。** ロジック・クラス名・関数名・文字列・見た目は変えない。
+
+## 規約の上書き
+- `AGENTS.md` のディレクトリ構成の記述を、本指示書の構成に更新する。
+- ファイルの内容の分割・統合、リネーム、可視性の変更は行わない（気づいた点は報告のみ）。
+
+## 作業前の確認（満たさなければ中止して報告）
+1. `git status` が clean であること（フェーズ1の変更がコミット済みであること）。
+2. `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が現状で成功すること。テスト件数を控える。
+- git は読み取りに加え、ファイル移動の `git mv` のみ許可する（履歴を保つため）。`commit`・`reset`・`checkout`・`stash`・`clean` は使わない。`git mv` が使えなければ通常の移動でよい。
+
+## 目標の構成（`jp.ac.memorymart` 以下）
+```
+MainActivity.kt                    移動しない（Manifest が参照）
+di/
+  AppGraph.kt                      ← data/AppGraph.kt
+core/config/
+  CloudConfig.kt, MarketSettings.kt  ← data/
+data/
+  api/        MemoryApi.kt（SignedInWriter を含む）        変更なし
+  auth/       既存の auth 一式 ＋ FirestoreUserDirectory   ← data/memory/（空になったら削除）
+  dialogue/   既存のまま
+  media/      ImageProcessor, PhotoStore                    ← data/photo/
+  mapper/     ApiMarketPost.kt                              ← domain/
+  repository/ ApiPostRepository, PostRepository, CommentRepository,
+              NotificationRepository, SearchHistoryRepository, MemoryRepository, PostAttempt
+  sample/     SamplePosts 等 ＋ InMemoryPostRepository, InMemoryCommentRepository,
+              SampleMemoryRepository   ← data/repository/（プレビューとテスト専用であることをパッケージで示す）
+domain/
+  model/      AppNotification, Comment, MarketPost, Memory, MarketMemory  ← data/model/ と domain/
+  post/       ApiPostDraft
+  search/     PostSearchEngine, SearchQueryNormalizer
+  format/     ListingReceiptFormatter, MemoryLabelFormatter, NotificationFormatter,
+              TimeAgoFormatter, RecordNumbers, ReceiptCodeEncoder, ReceiptCodePayload,
+              PrintFrame, CommentText, RecordedAnswers, ShelfMotifs
+              ・RelatedMarketPosts は domain/ 直下
+  account/    AccountPresence
+session/      既存のまま
+ui/
+  theme/ components/ navigation/ auth/ entrance/ listingreceipt/ soldout/ shelf/ dialogue/   移動しない
+  main/       MainScaffold, MarketIcons, MarketStyle                       ← ui/market/
+  home/       MarketHomeScreen, MarketPostCard, PostReadStatus             ← ui/market/
+  detail/     MemoryDetailScreen（既存）＋ RemotePostDetail, RemoteAudioButton,
+              MarketDetailComponents                                      ← ui/market/
+  post/       PostDraftFields, PostDraftScreen, PostDraftViewModel, PostPhotoControls  ← ui/market/post/
+  search/     SearchBrowse, SearchControls, SearchScreen, SearchViewModel  ← ui/market/search/
+  profile/    MarketProfileScreen, MarketCollectionScreen, MarketSellerScreen
+  notice/     MarketNoticesScreen
+  about/      MarketAboutScreen
+  comments/   MarketCommentsScreen
+```
+- 上の割り当てにないファイル、または割り当てが不自然なファイルは、役割を読んで最も近い場所に置き、報告に理由を書く。迷う場合は移動しない。
+- テストは、対象クラスの新しい package に合わせて移動する（`app/src/test`）。テストの内容は変えない。
+- `InMemoryPostRepository` などを `data/sample/` に移すと、本番コードがそれに依存している場合（`ApiPostRepository` など）は、**移さずに**そのまま残し、報告する。
+- 画像・XML・Manifest・`res/raw/keep.xml` は触らない。ナビゲーションのルート文字列も変えない。
+
+## 進め方（グループごとに `.\gradlew assembleDebug` を実行し、通ってから次へ）
+1. `data/model` ＋ `domain` の再編（`domain/model`、`post`、`search`、`format`、`account`、`mapper`）
+2. `data` の再編（`media`、`auth` への統合、`sample`）
+3. `core/config` と `di`
+4. `ui/market` の分割（`main`、`home`、`detail`、`post`、`search`、`profile`、`notice`、`about`、`comments`）
+5. テストの移動
+
+各グループで次を守る。
+- 各ファイルの `package` 宣言を、ディレクトリに一致させる。参照側の `import` を直す。同一 package の暗黙参照に頼っていた箇所は、`import` を追加する。
+- `import *` や `@file:` の指定、`internal`／`private` の指定は変えない。移動で参照できなくなった場合は、可視性を変えず、移動方針を見直す（移さずに報告）。
+- Android Studio のリファクタリング機能は使えないため、`package` と `import` を機械的に置換する。置換後に旧 package 名が残っていないか `grep` で確認する。
+- `Manifest`・`build.gradle.kts`・ProGuard／R8 のルール・`file_paths.xml` に、移動したクラスの完全修飾名が書かれていないか確認する。
+
+## 移動後の確認と報告（追加）
+- 空になったディレクトリは削除する。
+- 旧 → 新の対応表（ファイル単位）を最終報告に載せる。
+- 依存の向きを `grep` で確認し、**報告のみ**（直さない）：`domain` から `data`／`ui` への `import`、`data` から `ui` への `import`。
+- 1ファイルに複数の役割が混ざっているもの（例：`ApiMarketPost.kt` に棚の照合・図案・対話の組み立てが同居）を、分割候補として報告する。
+- `AGENTS.md` と `docs/MOCK_STATE.md` のパス表記を更新する。
+
+## 受け入れ基準
+- [ ] 全ファイルの `package` 宣言がディレクトリと一致し、旧 package の参照が残っていない
+- [ ] ロジック・名前・文字列・画面の動作が変わっていない（差分は `package`／`import` と移動のみ）
+- [ ] `MainActivity` は移動していない
+- [ ] テストの件数がフェーズ1後と同じで、すべて成功する
+- [ ] `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が成功する
+
+## 共通ルール（必ず守る）
+- 新しい色・新しい依存を追加しない。`CloudConfig`・Firebase 実装・Firestore ルールは変更しない。
+- Logcat に、トークン・メール・表示名・記憶の題名と本文・伝票番号・写真と音声のパス／URL・APIのエラー本文を出さない。
+- 画像の生成・取得をしない。サンプル本文を変更しない。
+- 指示書にない変更をしない。気づいた点は実装せず、最終報告の「提案」に書く。
+
+## 検証ステップ（必須）
+変更後に `.\gradlew assembleDebug`（bash 環境では `./gradlew assembleDebug`）を実行してビルドエラーがないか確認し、エラーが出たら修正まで完了させること。さらに最後に `.\gradlew testDebugUnitTest` を実行し、テスト件数と結果を報告すること。
+- Android SDK や JDK の環境が原因でコマンドが実行できない場合は、環境の構築・変更を試みず、そのエラー内容を報告し、`import` や参照切れがないかコードを読み直して確認した上で、その旨を報告すること。
+- エミュレーターの起動、アプリの実行、adb の操作は行わないこと（人間が Android Studio で行う）。
+- Gradle の依存関係・プラグインを変更した場合は、「Android Studio で Sync が必要」と報告すること。
+
+## 最終報告の形式
+- 変更・追加・削除・移動したファイルの一覧と要点（1行ずつ）
+- 受け入れ基準の達成状況（満たせなかったものは理由つき）
+- 保留にしたものと理由
+- ビルドとテストの結果（テスト件数の前後）
+- 人間が手元で確認してほしい点
+- 指示書になかったが気づいた点・提案（実装していないこと）

@@ -1,5 +1,6 @@
 package jp.ac.memorymart.ui.listingreceipt
 
+import jp.ac.memorymart.domain.model.price
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -53,20 +54,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.domain.ListingReceipt
-import jp.ac.memorymart.domain.ListingReceiptFormatter
-import jp.ac.memorymart.domain.ListingReceiptText
-import jp.ac.memorymart.domain.QrMatrix
-import jp.ac.memorymart.domain.ReceiptCodePayload
-import jp.ac.memorymart.domain.ZxingReceiptCodeEncoder
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.format.ListingReceipt
+import jp.ac.memorymart.domain.format.ListingReceiptFormatter
+import jp.ac.memorymart.domain.format.ListingReceiptText
+import jp.ac.memorymart.domain.format.QrMatrix
+import jp.ac.memorymart.domain.format.ReceiptCodePayload
+import jp.ac.memorymart.domain.format.ZxingReceiptCodeEncoder
 import jp.ac.memorymart.ui.components.printer.PaperPrint
 import jp.ac.memorymart.ui.components.printer.PrintAnimationSpec
 import jp.ac.memorymart.ui.components.printer.rememberPaperPrint
-import jp.ac.memorymart.ui.market.MarketIcon
-import jp.ac.memorymart.ui.market.MarketPageBar
-import jp.ac.memorymart.ui.market.post.PostFormStyle
-import jp.ac.memorymart.ui.shelf.titleRes
+import jp.ac.memorymart.ui.main.MarketIcon
+import jp.ac.memorymart.ui.detail.MarketPageBar
+import jp.ac.memorymart.ui.post.PostFormStyle
 import kotlin.math.roundToInt
 
 private val OutletHeight = 10.dp
@@ -311,14 +311,12 @@ private fun rememberListingReceipt(post: MarketPost): ListingReceipt {
         numberLabel = stringResource(R.string.listing_receipt_slip_label),
         dateLabel = stringResource(R.string.listing_receipt_date_label),
         itemLabel = stringResource(R.string.listing_receipt_item_label),
-        shelfLabel = stringResource(R.string.listing_receipt_shelf_label),
-        shelfName = stringResource(post.memory.category.titleRes()),
         sellerLabel = stringResource(R.string.listing_receipt_seller_label),
         fallbackSeller = stringResource(R.string.listing_receipt_seller_fallback),
         photoLabel = stringResource(R.string.listing_receipt_photo_label),
         photoCount = stringResource(R.string.listing_receipt_photo_count),
         priceLabel = stringResource(R.string.post_price),
-        price = stringResource(R.string.price_zero),
+        price = stringResource(R.string.price_yen, post.price),
         storeLabel = stringResource(R.string.listing_receipt_store_label),
         store = stringResource(R.string.brand_name),
         countLabel = stringResource(R.string.listing_receipt_count_label),

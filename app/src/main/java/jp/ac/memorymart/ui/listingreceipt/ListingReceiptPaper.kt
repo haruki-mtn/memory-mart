@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ac.memorymart.R
-import jp.ac.memorymart.domain.ListingReceipt
-import jp.ac.memorymart.domain.ListingReceiptField
-import jp.ac.memorymart.domain.QrMatrix
+import jp.ac.memorymart.domain.format.ListingReceipt
+import jp.ac.memorymart.domain.format.ListingReceiptField
+import jp.ac.memorymart.domain.format.QrMatrix
 import jp.ac.memorymart.ui.components.DashedRule
 import jp.ac.memorymart.ui.components.printer.PaperPrint
 import jp.ac.memorymart.ui.components.printer.PrintAnimationSpec

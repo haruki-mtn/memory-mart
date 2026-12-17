@@ -4,54 +4,59 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.ac.memorymart.R
+import jp.ac.memorymart.data.auth.AuthRepository
+import jp.ac.memorymart.domain.model.DisplayName
 import jp.ac.memorymart.ui.components.BrandBlock
 import jp.ac.memorymart.ui.components.DashedRule
 import jp.ac.memorymart.ui.components.MartButton
 import jp.ac.memorymart.ui.components.printer.animationsRemoved
 import jp.ac.memorymart.ui.components.rememberBrandLogo
-import jp.ac.memorymart.ui.theme.MartDimens
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private object EntranceStyle {
@@ -64,35 +69,65 @@ private object EntranceStyle {
     val logoGap = 24.dp
     val ruleGap = 24.dp
     val welcomeGap = 12.dp
-    val greetingGap = 8.dp
-    val actionGap = 12.dp
     val actionEdge = 24.dp
     val actionMaxWidth = 320.dp
     val actionHeight = 52.dp
-    val secondaryActionHeight = 48.dp
+    val actionGap = 12.dp
     val actionBottomInset = 48.dp
     val compactActionBottomInset = 24.dp
     val compactScreenHeight = 600.dp
     val revealOffset = 8.dp
     const val revealStagger = 80
     const val revealDuration = 300
-    const val buttonRevealStep = 6
+    const val buttonRevealStep = 5
     const val totalRevealDuration = buttonRevealStep * revealStagger + revealDuration
 }
 
 private enum class EntranceSlot {
-    Actions, FullHero, HeroWithoutWelcome, CompactHero, SmallestHero, ScrollableHero, ScrollableActions,
+    Actions, FullHero, HeroWithoutWelcome, CompactHero, SmallestHero, ScrollableHero,
+}
+
+@Composable
+internal fun EntranceRoute(auth: AuthRepository, configured: Boolean, onEnter: () -> Unit) {
+    val user by auth.currentUser.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val name = remember { TextFieldState() }
+    var signingIn by remember { mutableStateOf(false) }
+    var failedInput by remember { mutableStateOf<String?>(null) }
+
+    EntranceScreen(
+        displayNameInput = name.takeIf { configured && user == null },
+        signingIn = signingIn,
+        signInFailed = failedInput?.let { it.contentEquals(name.text) } == true,
+        onEnter = {
+            val input = name.text.toString()
+            val submittedName = DisplayName.normalize(input)
+            if (!configured || auth.currentUser.value != null) {
+                onEnter()
+            } else if (!signingIn && submittedName != null) {
+                signingIn = true
+                failedInput = null
+                focus.clearFocus()
+                scope.launch {
+                    try {
+                        if (auth.signIn(submittedName)) onEnter() else failedInput = input
+                    } finally {
+                        signingIn = false
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable
 internal fun EntranceScreen(
     onEnter: () -> Unit,
-    signedIn: Boolean = false,
-    displayName: String? = null,
-    onLogin: () -> Unit = {},
     showLogo: Boolean = true,
-    onSignUp: () -> Unit = {},
-    onAccount: () -> Unit = {},
+    displayNameInput: TextFieldState? = null,
+    signingIn: Boolean = false,
+    signInFailed: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val logo = rememberBrandLogo(showLogo)
@@ -110,7 +145,7 @@ internal fun EntranceScreen(
     }
     val elapsed = remember(reveal) { { reveal.value } }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface).imePadding()) {
         val compact = maxHeight < EntranceStyle.compactScreenHeight
         val logoWidth = if (compact) EntranceLogoStyle.compactWidth else EntranceLogoStyle.width
         val bottomInset = if (compact) EntranceStyle.compactActionBottomInset else EntranceStyle.actionBottomInset
@@ -119,23 +154,12 @@ internal fun EntranceScreen(
             val height = constraints.maxHeight
             val maxLogoWidth = (constraints.maxWidth - 2 * EntranceLogoStyle.minSideMargin.roundToPx())
                 .coerceAtLeast(0).toDp()
-            val actionContent: @Composable () -> Unit = {
-                EntranceActions(signedIn, displayName, onEnter, onLogin, onSignUp, onAccount, elapsed)
-            }
-            val actions = subcompose(EntranceSlot.Actions, actionContent).single().measure(content)
-            if (actions.height > height) {
-                val scrollable = subcompose(EntranceSlot.ScrollableActions) {
-                    Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        actionContent()
-                    }
-                }.single().measure(constraints)
-                return@SubcomposeLayout layout(constraints.maxWidth, height) {
-                    scrollable.placeRelative(0, 0)
+            // キーボードで表示領域が縮んでも、入力欄を同じスロットに保つ。
+            val actions = subcompose(EntranceSlot.Actions) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    EntranceActions(displayNameInput, signingIn, signInFailed, onEnter, elapsed)
                 }
-            }
+            }.single().measure(content.copy(maxHeight = height))
             // 先に操作欄の実測高を確保し、残りの領域で見出しの構成を選ぶ。
             val remainingHeight = height - actions.height
             val bottomSpace = minOf(bottomInset.roundToPx(), remainingHeight.coerceAtLeast(0))
@@ -209,66 +233,50 @@ private fun EntranceHero(logo: Int, elapsed: () -> Float, logoWidth: Dp, showWel
 
 @Composable
 private fun EntranceActions(
-    signedIn: Boolean,
-    displayName: String?,
+    displayNameInput: TextFieldState?,
+    signingIn: Boolean,
+    signInFailed: Boolean,
     onEnter: () -> Unit,
-    onLogin: () -> Unit,
-    onSignUp: () -> Unit,
-    onAccount: () -> Unit,
     elapsed: () -> Float,
 ) {
+    val name = displayNameInput?.text?.toString()
+    val validName = name?.let(DisplayName::normalize) != null
     Column(
         Modifier.padding(horizontal = EntranceStyle.actionEdge)
-            .widthIn(max = EntranceStyle.actionMaxWidth).fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .widthIn(max = EntranceStyle.actionMaxWidth).fillMaxWidth()
+            .entranceReveal(elapsed, EntranceStyle.buttonRevealStep),
+        verticalArrangement = Arrangement.spacedBy(EntranceStyle.actionGap),
     ) {
-        if (signedIn) {
+        if (displayNameInput != null) {
+            OutlinedTextField(
+                state = displayNameInput,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.account_display_name)) },
+                supportingText = { Text(stringResource(R.string.entrance_display_name_hint, DisplayName.maxLength)) },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                enabled = !signingIn,
+                isError = name.orEmpty().isNotBlank() && !validName,
+            )
             Text(
-                if (displayName.isNullOrBlank()) stringResource(R.string.entrance_welcome_back)
-                else stringResource(R.string.entrance_welcome_back_named, displayName),
-                Modifier.entranceReveal(elapsed, 5),
+                stringResource(R.string.entrance_account_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(EntranceStyle.greetingGap))
         }
-        Column(
-            Modifier.entranceReveal(elapsed, EntranceStyle.buttonRevealStep),
-            verticalArrangement = Arrangement.spacedBy(EntranceStyle.actionGap),
-        ) {
-            val enter = stringResource(R.string.entrance_enter)
-            MartButton(
-                text = enter,
-                onClick = onEnter,
-                modifier = Modifier.height(EntranceStyle.actionHeight).semantics { contentDescription = enter },
+        if (signInFailed) {
+            Text(
+                stringResource(R.string.account_anonymous_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
             )
-            if (signedIn) {
-                EntranceSecondaryButton(
-                    stringResource(R.string.market_profile_account), onAccount, Modifier.fillMaxWidth(),
-                )
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(EntranceStyle.actionGap)) {
-                    EntranceSecondaryButton(stringResource(R.string.auth_tab_sign_in), onLogin, Modifier.weight(1f))
-                    EntranceSecondaryButton(stringResource(R.string.auth_tab_sign_up), onSignUp, Modifier.weight(1f))
-                }
-            }
         }
-    }
-}
-
-@Composable
-private fun EntranceSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(EntranceStyle.secondaryActionHeight).semantics { contentDescription = text },
-        shape = RoundedCornerShape(MartDimens.corner),
-        border = BorderStroke(1.dp, colors.outline),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface, contentColor = colors.onSurface),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        val enter = stringResource(if (signingIn) R.string.entrance_signing_in else R.string.entrance_enter)
+        MartButton(
+            text = enter,
+            onClick = onEnter,
+            enabled = !signingIn && (displayNameInput == null || validName),
+            modifier = Modifier.height(EntranceStyle.actionHeight).semantics { contentDescription = enter },
+        )
     }
 }
 
@@ -301,16 +309,13 @@ private fun EntranceBrandPreview() {
 @Preview(showBackground = true, widthDp = 320, heightDp = 560, fontScale = 1.3f, name = "幅320dp・高さ560dp・フォント1.3倍")
 @Composable
 private fun EntranceScreenPreview() {
-    MemoryMartTheme { EntranceScreen(onEnter = {}) }
+    MemoryMartTheme { EntranceScreen(onEnter = {}, displayNameInput = remember { TextFieldState() }) }
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "ログイン中")
-@Preview(showBackground = true, widthDp = 320, heightDp = 560, fontScale = 1.3f, name = "ログイン中・フォント1.3倍")
+@Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "表示名設定済み")
 @Composable
-private fun EntranceSignedInPreview() {
-    MemoryMartTheme {
-        EntranceScreen(onEnter = {}, signedIn = true, displayName = stringResource(R.string.brand_archive))
-    }
+private fun EntranceReturningPreview() {
+    MemoryMartTheme { EntranceScreen(onEnter = {}) }
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "ロゴなし")

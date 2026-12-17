@@ -1,117 +1,110 @@
 package jp.ac.memorymart.data.auth
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
-import jp.ac.memorymart.data.memory.FirestoreUserDirectory
+import jp.ac.memorymart.data.api.MemoryApi
+import jp.ac.memorymart.domain.model.DisplayName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
-/**
- * メールとパスワードで Firebase Authentication に接続する。
- * 登録に成功すると、その場でログイン状態になる。
- * トークン、メールアドレス、パスワードはログに出さない。
- */
 class FirebaseAuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val users: FirestoreUserDirectory = FirestoreUserDirectory(),
 ) : AuthRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _currentUser = MutableStateFlow(auth.currentUser?.toAuthUser())
+    private val signInMutex = Mutex()
+    private val _currentUser = MutableStateFlow(auth.currentUser?.anonymousAccount())
     override val currentUser: StateFlow<AuthUser?> = _currentUser.asStateFlow()
 
-    private val listener = FirebaseAuth.AuthStateListener { firebase ->
-        _currentUser.value = firebase.currentUser?.toAuthUser()
-    }
+    private val sessionRevisionState = MutableStateFlow(0L)
+    internal val sessionRevision = sessionRevisionState.asStateFlow()
 
     init {
-        auth.addAuthStateListener(listener)
-        auth.currentUser?.let(::rememberUser)
-    }
-
-    override suspend fun signUp(email: String, password: String, displayName: String): AuthCall {
-        AuthInput.checkSignUp(email, password, displayName)?.let { return AuthCall.Failure(it) }
-        return runAuth {
-            auth.createUserWithEmailAndPassword(email.trim(), password).await()
-            val name = displayName.trim()
-            if (name.isNotEmpty()) {
-                val current = auth.currentUser ?: error("signed in user missing")
-                val request = UserProfileChangeRequest.Builder().setDisplayName(name).build()
-                current.updateProfile(request).await()
+        if (auth.currentUser?.isAnonymous == false) auth.signOut()
+        auth.addAuthStateListener {
+            scope.launch {
+                signInMutex.withLock {
+                    val previous = _currentUser.value
+                    if (previous != null && auth.currentUser?.anonymousAccount()?.uid != previous.uid) {
+                        sessionRevisionState.value++
+                        _currentUser.value = null
+                    }
+                }
             }
-            publish()
-            auth.currentUser?.let(::rememberUser)
+        }
+        auth.currentUser?.let { user ->
+            if (_currentUser.value != null) loadProfile(user)
         }
     }
 
-    override suspend fun signIn(email: String, password: String): AuthCall {
-        AuthInput.checkSignIn(email, password)?.let { return AuthCall.Failure(it) }
-        return runAuth {
-            auth.signInWithEmailAndPassword(email.trim(), password).await()
-            publish()
-            auth.currentUser?.let(::rememberUser)
-        }
-    }
-
-    override suspend fun signOut() {
-        auth.signOut()
-        publish()
-    }
-
-    override suspend fun sendPasswordReset(email: String): AuthCall {
-        AuthInput.checkEmail(email)?.let { return AuthCall.Failure(it) }
+    override suspend fun signIn(displayName: String): Boolean {
+        val name = DisplayName.normalize(displayName) ?: return false
         return try {
-            auth.sendPasswordResetEmail(email.trim()).await()
-            AuthCall.Success
+            signInMutex.withLock {
+                if (_currentUser.value?.uid == auth.currentUser?.uid && _currentUser.value != null) {
+                    return@withLock true
+                }
+                withContext(NonCancellable) {
+                    val user = auth.anonymousUser()
+                    if (user.displayName != name) {
+                        val profile = UserProfileChangeRequest.Builder().setDisplayName(name).build()
+                        user.updateProfile(profile).await()
+                    }
+                    checkNotNull(user.getIdToken(true).await().token)
+                    check(auth.currentUser?.uid == user.uid)
+                    val previous = _currentUser.value
+                    if (previous != null && previous.uid != user.uid) sessionRevisionState.value++
+                    _currentUser.value = AuthUser(user.uid, name)
+                    loadProfile(user)
+                    true
+                }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: Exception) {
-            // 未登録かどうかを知らせない。届かなければ、利用者がアドレスを確かめる。
-            if (error.authCode() == "ERROR_USER_NOT_FOUND") {
-                AuthCall.Success
-            } else {
-                AuthCall.Failure(AuthMessages.fromCode(error.authCode()))
-            }
+        } catch (_: Exception) {
+            false
         }
     }
 
-    private fun publish() {
-        _currentUser.value = auth.currentUser?.toAuthUser()
-    }
-
-    private fun rememberUser(user: FirebaseUser) {
-        val name = user.displayName?.trim().orEmpty()
+    private fun loadProfile(user: FirebaseUser) {
+        val revision = sessionRevision.value
         scope.launch {
-            runCatching { users.upsert(user.uid, name) }
-        }
-    }
-
-    private suspend fun runAuth(block: suspend () -> Unit): AuthCall {
-        return try {
-            block()
-            AuthCall.Success
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            AuthCall.Failure(AuthMessages.fromCode(error.authCode()))
+            val profile = try {
+                MemoryApi.getCurrentUser(user)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@launch
+            }
+            signInMutex.withLock {
+                val current = _currentUser.value
+                if (revision == sessionRevision.value && current?.uid == user.uid) {
+                    _currentUser.value = current.copy(userId = profile.userId)
+                }
+            }
         }
     }
 }
 
-private fun FirebaseUser.toAuthUser(): AuthUser {
-    return AuthUser(
-        uid = uid,
-        email = email,
-        displayName = displayName?.takeIf { it.isNotBlank() },
-    )
+private suspend fun FirebaseAuth.anonymousUser(): FirebaseUser {
+    val existing = currentUser
+    if (existing?.isAnonymous == true) return existing
+    if (existing != null) signOut()
+    return checkNotNull(signInAnonymously().await().user?.takeIf { it.isAnonymous })
 }
 
-private fun Throwable.authCode(): String? = (this as? FirebaseAuthException)?.errorCode
+private fun FirebaseUser.anonymousAccount(): AuthUser? {
+    val name = displayName?.let(DisplayName::normalize) ?: return null
+    return if (isAnonymous) AuthUser(uid, name) else null
+}

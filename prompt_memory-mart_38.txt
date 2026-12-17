@@ -1,0 +1,83 @@
+# prompt_R18：サンプル系（旧モックのデータ・画像・補助実装）の削除とプレビューの書き直し
+
+## 目的
+R16 で保留したサンプル系を削除し、アプリを「API のデータだけで動く」構成にする。プレビューとテストは、サンプルに頼らない最小の固定データで書き直す。**既定設定での実行時の動作・見た目は変えない**（現在の既定設定が仕様）。
+
+## 規約の上書き
+- `AGENTS.md` の「サンプル本文を変更しない」「公式サンプル・サンプル画像」に関する記述を、サンプル削除後の内容に更新する。
+- `SHOW_SAMPLE_POSTS`／`SEED_MY_SAMPLE_POSTS` を廃止する（常に false として動いている現状の挙動を固定する）。
+- プレビュー・テスト用の最小データを新設することを許可する。**新しい文面には禁止語（カート／購入／注文／ランキング／おすすめ／人気／フォロー／通報／ブロック／返信）を使わず、実在の人名・個人情報を含めない。** 画像は用意しない（写真なしの図案表示で描く）。
+
+## 作業前の確認（満たさなければ中止して報告）
+1. `git status` が clean であること。R16・R17 の変更がコミット済みで、`data/sample/`、`ui/home/`、`domain/model/` が存在すること。
+2. `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が成功すること。**テスト件数と、デバッグ APK のサイズ（バイト）、`res/drawable-nodpi` の合計サイズを控える。**
+- git は読み取り（status／diff／log／grep）のみ。`commit`・`reset`・`checkout`・`stash`・`clean` は使わない。
+
+## 削除の原則
+- 削除の条件は「**本番コード（app/src/main）から、削除対象以外の参照が無い**」こと。クラス名・関数名・定数名・drawable 名・文字列名を `grep` で確認する（`import`、同一 package の暗黙参照、`@Preview`、`getIdentifier`、`res/raw/keep.xml`、`R.drawable.` を含む）。
+- 確信が持てないものは削除せず、最終報告の「保留一覧」に理由つきで載せる。
+- テストは弱めない。サンプルの中身そのもの（件数・画像の存在など）だけを検証していたテストは削除してよい。他のテストは、新しい固定データで書き直して残す。
+- 次のグループごとに `.\gradlew assembleDebug` を実行し、通ってから次へ進む。グループ A・B・C の後は `.\gradlew testDebugUnitTest` も実行する。
+
+## 作業
+### グループA：置き換えの準備（まだ何も削除しない）
+1. プレビュー用の最小データ `PreviewData`（`ui/preview/` に新設、`internal`）を作る。`MarketPost`／API 由来の投稿を、**写真なし**・架空の短い文面で数件（棚ごとに1件程度、自分の出品1件、音声ありとなし）。出品者名など、API 取得時に実際に使う表記があれば同じものを使う。
+2. テスト用の最小データ `TestFixtures`（`app/src/test` に新設）を作る。
+3. サンプルを参照しているすべての `@Preview` と、テストを、上記に切り替える。プレビューの画面構成・状態の種類（読み込み中・0件・失敗など、現在あるもの）は変えない。切り替えた `@Preview` の一覧を控える。
+4. ビルドとテストが通ることを確認する。
+
+### グループB：本番コードのサンプル依存を断つ
+- `SHOW_SAMPLE_POSTS`／`SEED_MY_SAMPLE_POSTS` の参照箇所（`ApiPostRepository`、`NotificationRepository`、`SearchHistoryRepository`、`AppGraph` など）を、**現在の既定値（false）で動く分岐だけ**に整理し、設定値を削除する。
+- 「公式」お知らせは**実際に表示している内容**なので削除しない。`SampleNotifications` の公式部分を、サンプルではない場所（例：`data/repository/OfficialNotices.kt`）に移し、**文面・件数・並び・既読／未読の初期状態・相対時刻の出し方を現在と同一に保つ**。個人向け（「あなたへ」）の架空通知の生成コードは削除する（常に0件表示）。
+- `SearchHistoryRepository` の初期値（「花火」「手紙」）を削除し、空から始める。
+- 詳細の `MarketPostDetailRoute` のローカル投稿用の分岐（API ではない投稿）を削除する。API ではない投稿の ID が来た場合は、既存の「見つからない」系の表示があればそれを使い、無ければ戻る導線のある空の表示にして報告する。
+- `AppGraph` から、サンプル用のリポジトリ・プロバイダーの配線を外す。Firebase 未設定時の「Unconfigured」表示の挙動は変えない。
+
+### グループC：サンプルの実装を削除
+- `data/sample/` 配下（`SamplePosts`、`SampleMemories`、`SampleComments`、`SampleNotifications` の残り）。
+- `SampleMemoryRepository`、`InMemoryPostRepository`、`InMemoryCommentRepository`、`StaticDialogueProvider`、`AudioPlaceholder`、`Memory.audioUri`。
+- ただし、本番コードが依存しているもの（例：`ApiPostRepository` が使うメモリ内のいいね管理など）は移動も削除もせず、保留一覧に載せる。
+- これらを検証していたテスト（件数・中身・サンプルの出品の動作など）を削除する。
+
+### グループD：削除によって参照が0になったコード（連鎖）
+- グループCの削除の結果、本番コードからの参照が0になったものだけを削除する（例：`MemoryRepository`、`Memory`（data モデル）、`PhotoGallery`、`LocalPhoto`、サンプルの棚・図案の補助、`MarketPost` の旧フィールドを使っていた処理）。**参照が0になったことを毎回 `grep` で確認し、新しい未使用が出なくなるまで繰り返す。**
+- `MarketPost` の `remote` や、旧ローカル投稿向けのフィールド・分岐は、ロジックを変えるため**削除せず**、「簡素化の候補」として報告する。
+- 次は**残す**：`SoldOutScreen` と経路（設計上の画面。到達経路が無くなっている場合は報告のみ）、`ListingReceiptFormatter`、展示モードのリセット、`ImageProcessor`／`PhotoStore`（出品で使用）、ログイン・出品・削除の現役コード、`logo_memory_mart.png`。
+
+### グループE：画像リソースの削除
+- `memory_*.jpg|webp`、`thumb_mm_*`、`thumb_my_*`、`thumb_user_*` のうち、`R.drawable.*`・`@drawable/*`・`getIdentifier`・XML・`keep.xml` のどこからも参照されなくなったものを削除する。**1ファイルずつ、名前で検索して確認する。** 出品や認証で使うアイコン・ロゴ（`ic_launcher*`、`logo_memory_mart.png`）は触らない。
+- `res/raw/keep.xml` は、保持対象がサンプル画像だけなら削除する。そうでなければ、サンプル画像の記述だけを消す。
+- Gradle の `shrinkResources`／R8 の設定は変更しない。
+
+### グループF：仕上げ
+- 残存の検索：`Sample`、`sample`、`モック`、`mock`、`memory_0`、`thumb_` を `app/src` で検索し、残っているものを**変更せず**一覧にして報告する（意図して残したものには理由を書く）。
+- `AGENTS.md` と `docs/MOCK_STATE.md` を更新する。`MOCK_STATE.md` は、サンプル削除を反映し、旧状態の記述は「履歴」として短くまとめる。
+
+## 受け入れ基準
+- [ ] 既定設定での実行時の動作・見た目が変わっていない（ホーム・詳細・検索・出品・削除・ログイン・お知らせの「公式」と「あなたへ」・マイページ・「このアプリについて」）
+- [ ] 「公式」お知らせの文面・件数・並び・既読状態が R16 後と同じ
+- [ ] `SHOW_SAMPLE_POSTS`／`SEED_MY_SAMPLE_POSTS` と `data/sample/` が存在しない
+- [ ] すべての `@Preview` がコンパイルでき、`PreviewData` を使っている（Android Studio での描画は人間が確認する）
+- [ ] テストを弱めていない。削除したテストは、サンプルの中身を検証していたものだけで、一覧に理由がある
+- [ ] APK サイズと `drawable-nodpi` の合計サイズが、変更前後で報告されている
+- [ ] `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が成功する
+
+## 共通ルール（必ず守る）
+- 新しい色・新しい依存を追加しない。`CloudConfig`・Firebase 実装・Firestore ルールは変更しない。
+- Logcat に、トークン・メール・表示名・記憶の題名と本文・伝票番号・写真と音声のパス／URL・APIのエラー本文を出さない。
+- 画像の生成・取得をしない。サンプル本文を変更しない。
+- 指示書にない変更をしない。気づいた点は実装せず、最終報告の「提案」に書く。
+
+## 検証ステップ（必須）
+変更後に `.\gradlew assembleDebug`（bash 環境では `./gradlew assembleDebug`）を実行してビルドエラーがないか確認し、エラーが出たら修正まで完了させること。さらに最後に `.\gradlew testDebugUnitTest` を実行し、テスト件数と結果を報告すること。
+- Android SDK や JDK の環境が原因でコマンドが実行できない場合は、環境の構築・変更を試みず、そのエラー内容を報告し、`import` や参照切れがないかコードを読み直して確認した上で、その旨を報告すること。
+- エミュレーターの起動、アプリの実行、adb の操作は行わないこと（人間が Android Studio で行う）。
+- Gradle の依存関係・プラグインを変更した場合は、「Android Studio で Sync が必要」と報告すること。
+
+## 最終報告の形式
+- 変更・追加・削除・移動したファイルの一覧と要点（1行ずつ）
+- 受け入れ基準の達成状況（満たせなかったものは理由つき）
+- 保留にしたものと理由
+- ビルドとテストの結果（テスト件数の前後）
+- 人間が手元で確認してほしい点
+- 指示書になかったが気づいた点・提案（実装していないこと）

@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.domain.SearchQueryNormalizer
+import jp.ac.memorymart.domain.search.SearchQueryNormalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +14,7 @@ internal interface SearchHistoryRepository {
 }
 
 internal class InMemorySearchHistoryRepository : SearchHistoryRepository {
-    private val entries = MutableStateFlow(listOf("花火", "手紙"))
+    private val entries = MutableStateFlow<List<String>>(emptyList())
     override val history = entries.asStateFlow()
 
     override fun add(query: String) {

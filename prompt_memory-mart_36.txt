@@ -1,0 +1,94 @@
+# prompt_R16：フェーズ1 不要なモックコードの削除（ファイルの移動はしない）
+
+## 目的
+API 通信に切り替えたあとも残っている、旧モック（ローカル保存・サンプル前提）の不要コードを削除する。**ファイルの移動・package の変更・クラス名の変更はしない**（それはフェーズ2で行う）。表示や動作は、下記の「文言の更新」を除いて変えない。
+
+## 規約の上書き
+- `AGENTS.md` 第12章の「ローカルのみで動く」前提を、API 通信前提に合わせて更新する。
+- 本指示書で明記した範囲に限り、`SessionViewModel`・`VisitorSession`・`AccountPresence` の未使用メンバーの削除を許可する。
+- 画面の文言を変えるのは「3. 文言の更新」だけ。新しい文言にも禁止語（カート／購入／注文／ランキング／おすすめ／人気／フォロー／通報／ブロック／返信）を使わない。
+
+## 作業前の確認（満たさなければ中止して報告）
+1. `git status` が clean であること（未コミットの変更があれば、何も変更せず報告して終了）。
+2. `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が現状で成功すること。テスト件数を控える。
+- git は読み取り（status／diff／log／grep）のみ使う。`commit`・`reset`・`checkout`・`stash`・`clean` は使わない。
+
+## 削除の原則
+- **削除の条件は「本番コード（app/src/main）からの参照が0」であること。** 削除前に、クラス名・関数名・定数名・文字列リソース名を `grep` で検索して確認する（`import`・同一 package の暗黙参照・`@Preview`・リフレクション・`getIdentifier` を含む）。
+- 参照が残っている、または確信が持てないものは**削除せず**、最終報告の「保留一覧」に理由つきで載せる。
+- 削除したコードだけを検証していたテストは削除する。それ以外のテストは残し、弱めない。
+- 次のグループごとに `.\gradlew assembleDebug` を実行し、通ってから次へ進む。壊れたらそのグループの原因を直す。
+
+## 1. 削除する（グループ順に実施）
+### グループA：旧「記憶を預ける」の Firestore 保存系
+- `UserMemoryRepository`、`FirestoreUserMemoryRepository`、`UnavailableUserMemoryRepository`、`MemoryDocument`、`MemoryDraft`、および参照が0になる `UserMemory`。
+- `AppGraph` の `recordedDialogue` と旧 `userMemories`。`RecordedDialogueProvider` の既定引数が `userMemories` を参照している場合は、呼び出し側が明示的に渡しているのを確認して既定引数を外す。
+- **残す**：`FirestoreUserDirectory`（認証で使用中）。Firestore の依存と `firestore.rules` は変更しない。
+
+### グループB：`MemoryApi` の初期実装の残り
+- 利用元のない `saveMemory`、`createMemory`、`requestUploadUrls`、`verifyMemory`、トップレベルの `deleteMemory`、これらだけが使う内部関数・クラス。
+- 現在の出品・削除が使う `SignedInWriter` と、その依存（アップロード処理を含む）は**残す**。どの関数が現役か、`SignedInWriter` の中身を読んで確認すること。
+
+### グループC：旧ローカル出品の経路
+- `PostRepository.addPost()` の2つの形式（実装を含む。`ApiPostRepository` 側の常に false を返す実装も）、`InMemoryPostRepository` の出品追加・削除、`MAX_POST_PHOTOS`、ローカル写真ファイルの所有管理。呼び出しが0であることを確認してから消す。
+- ローカル側 `refresh()` の `delay(600)` と `refreshVersion`（読む箇所がないことを確認）。**インターフェースの `refresh()` は API の引っ張り更新が使うので残す。**
+- 旧出品を検証するテスト：`LegacyPostDraft.kt`、`PostDraftFlowTest.kt`。`ExhibitionLogicTest` は、旧レシート・展示入力のケースだけ削除する。
+
+### グループD：旧セッション・レシート
+- `ReceiptFormatter`（`ListingReceiptFormatter` と混同しない。後者は現役）。
+- `SessionViewModel.updateDraft()`、`VisitorSession.draft`、`DRAFT_MAX_LENGTH`、`focusMemory()`、`clearFocus()`、`focusMemoryId`。
+- `touchedIds` は表示側の参照が確認できていないため、`grep` で参照が0と確定した場合だけ削除。確定しなければ保留。
+- 展示モードの無操作リセットと `ListingReceiptFormatter` は**残す**。
+
+### グループE：旧検索・棚の補助関数（本番参照が0のものだけ）
+- `PostSearchEngine.keywords()` と旧 `suggestions(posts, query)`、`ShelfMotifs.label()`、`SampleMemories.soldOut`、`MemoryRepository.soldOutItem(id)` とその実装、`AccountPresence.visitorName()`。それぞれ、削除対象だけを検証するテストケースも削除する。
+- **残す**：`SearchFilter`・`SellerKind` と検索 UI の現役ロジック。
+
+### グループF：未参照のUI部品・文字列
+- `AccountMark()`、`MartBrandBar()`、`ProductGeometry.circlePath()`／`polygonPath()`。参照が0なら削除。`@Preview` からの参照だけの場合は、その `@Preview` も含めて削除し、報告に書く。
+- `AuthMessages.RESET_SENT` は将来のパスワード再設定で使う可能性があるため**残す**。
+- 参照が0の文字列リソース：`shelf_touched`、`receipt_total`、`write_*`、`keep_*`、旧 `my_memory_*` の一部、`search_keywords`、`search_exclude_sold_out`、`search_seller` など。1つずつ `R.string.` と `@string/` を検索し、`ShelfCategoryResources` などの動的参照（`getIdentifier`・名前の組み立て）に使われていないことを確認してから削除する。
+
+### グループG：テンプレートのテスト
+- `ExampleUnitTest.kt`、`ExampleInstrumentedTest.kt`。
+
+## 2. 削除しない（このフェーズでは保留）
+次は、プレビューとテストが依存しているため残す。最終報告で「サンプル系の残存一覧」として、ファイルとサイズ（drawable の合計 MB を含む）を載せる。
+- `data/sample/` 配下（`SamplePosts`、`SampleMemories`、`SampleComments`、`SampleNotifications` の個人向け部分と検索履歴の初期値）、`SampleMemoryRepository`、`InMemoryPostRepository` の feed、`InMemoryCommentRepository`、`StaticDialogueProvider`、`AudioPlaceholder`、`Memory.audioUri`、ローカル投稿用の詳細分岐、`SHOW_SAMPLE_POSTS`／`SEED_MY_SAMPLE_POSTS`、`memory_*`・`thumb_*` の画像と `res/raw/keep.xml`。
+- `backup_rules.xml`／`data_extraction_rules.xml` のテンプレートコメント、Gradle の依存（未使用の疑いがあれば報告のみ）。
+
+## 3. 文言の更新（現在の動作と食い違う案内）
+- `market_about_local_data`：「出品した記憶は、写真と声とともにサーバーに保存されます。公開に設定した記憶は、ほかの人も見られます。」に置き換える。
+- `market_about_mockup_reset`：文字列と、それを表示している行を削除する（行に他の内容があれば、その部分だけ残す）。
+- 「公式」お知らせの「モックアップ版についてのお知らせ」：固定データから削除する。残りの既読・未読の並び（配列順で決まる）は、**これまでと同じ見え方を保つ**ように調整し、お知らせの件数を検証するテストがあれば更新する。
+- ほかに「モック」「端末の中だけ」「アプリを閉じると消える」に当たる文言が `strings.xml` と固定データに残っていないか検索し、見つけたら**変更せず**報告する。
+
+## 4. ドキュメント
+`AGENTS.md` と `docs/MOCK_STATE.md` を、削除した内容と保留した内容に合わせて更新する。
+
+## 受け入れ基準
+- [ ] グループA〜Gの削除と文言の更新が済み、保留は理由つきで報告されている
+- [ ] 画面の見た目と動作が、文言の更新を除いて変わらない（ホーム・詳細・検索・出品・削除・ログイン）
+- [ ] 現役のコード（`SignedInWriter`、`FirestoreUserDirectory`、`ListingReceiptFormatter`、展示モードのリセット）が残っている
+- [ ] テストを弱めていない（削除したのは、削除したコードのテストだけ）
+- [ ] `.\gradlew assembleDebug` と `.\gradlew testDebugUnitTest` が成功する
+
+## 共通ルール（必ず守る）
+- 新しい色・新しい依存を追加しない。`CloudConfig`・Firebase 実装・Firestore ルールは変更しない。
+- Logcat に、トークン・メール・表示名・記憶の題名と本文・伝票番号・写真と音声のパス／URL・APIのエラー本文を出さない。
+- 画像の生成・取得をしない。サンプル本文を変更しない。
+- 指示書にない変更をしない。気づいた点は実装せず、最終報告の「提案」に書く。
+
+## 検証ステップ（必須）
+変更後に `.\gradlew assembleDebug`（bash 環境では `./gradlew assembleDebug`）を実行してビルドエラーがないか確認し、エラーが出たら修正まで完了させること。さらに最後に `.\gradlew testDebugUnitTest` を実行し、テスト件数と結果を報告すること。
+- Android SDK や JDK の環境が原因でコマンドが実行できない場合は、環境の構築・変更を試みず、そのエラー内容を報告し、`import` や参照切れがないかコードを読み直して確認した上で、その旨を報告すること。
+- エミュレーターの起動、アプリの実行、adb の操作は行わないこと（人間が Android Studio で行う）。
+- Gradle の依存関係・プラグインを変更した場合は、「Android Studio で Sync が必要」と報告すること。
+
+## 最終報告の形式
+- 変更・追加・削除・移動したファイルの一覧と要点（1行ずつ）
+- 受け入れ基準の達成状況（満たせなかったものは理由つき）
+- 保留にしたものと理由
+- ビルドとテストの結果（テスト件数の前後）
+- 人間が手元で確認してほしい点
+- 指示書になかったが気づいた点・提案（実装していないこと）

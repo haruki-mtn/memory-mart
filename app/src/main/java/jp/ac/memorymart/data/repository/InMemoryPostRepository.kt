@@ -1,30 +1,15 @@
 package jp.ac.memorymart.data.repository
 
-import java.io.File
-import jp.ac.memorymart.data.memory.UserMemory
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.Seller
-import jp.ac.memorymart.data.sample.SampleComments
-import jp.ac.memorymart.data.sample.SamplePosts
-import jp.ac.memorymart.domain.MAX_POST_PHOTOS
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.Seller
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 
-class InMemoryPostRepository(
-    memoryRepository: MemoryRepository = SampleMemoryRepository,
-    nowMillis: Long = System.currentTimeMillis(),
-    seedMyPosts: Boolean = false,
-) : PostRepository {
+class InMemoryPostRepository internal constructor(initialFeed: PostFeed = PostFeed(emptyList())) : PostRepository {
     override val currentSeller get() = state.value.me
 
-    private val state = MutableStateFlow(createFeed(memoryRepository, nowMillis, seedMyPosts))
-    private val photoOwnership = Any()
+    private val state = MutableStateFlow(initialFeed)
     override val feed = state.asStateFlow()
     internal val comments: CommentRepository = InMemoryCommentRepository(state)
 
@@ -43,42 +28,6 @@ class InMemoryPostRepository(
 
     override fun getPost(id: String): MarketPost? = state.value.posts.firstOrNull { it.id == id }
 
-    override fun addPost(post: MarketPost, record: UserMemory): Boolean = synchronized(photoOwnership) {
-        if (post.seller.id != currentSeller.id || post.id != record.id || post.isSoldOut ||
-            post.memory.photos.size > MAX_POST_PHOTOS
-        ) return@synchronized false
-        val previous = state.getAndUpdate { current ->
-            if (current.posts.any { it.id == post.id }) current
-            else current.copy(
-                posts = (listOf(post.withCurrentSeller(current.me)) + current.posts).sortedByDescending { it.postedAtMillis },
-                recordsByPost = current.recordsByPost + (post.id to record),
-            )
-        }
-        previous.posts.none { it.id == post.id }
-    }
-
-    override suspend fun deletePost(id: String): Boolean = withContext(Dispatchers.IO + NonCancellable) {
-        synchronized(photoOwnership) {
-            val previous = state.getAndUpdate { current ->
-                if (current.posts.none { it.id == id && it.seller.id == current.me.id }) current
-                else current.copy(
-                    posts = current.posts.filterNot { it.id == id },
-                    likedIds = current.likedIds - id,
-                    commentsByPost = current.commentsByPost - id,
-                    recordsByPost = current.recordsByPost - id,
-                )
-            }
-            val deleted = previous.posts.firstOrNull { it.id == id && it.seller.id == previous.me.id }
-                ?: return@synchronized false
-            val retained = state.value.posts.flatMap { it.localPhotoFiles() }.toSet()
-            deleted.localPhotoFiles().filterNot { it in retained }.forEach { it.delete() }
-            true
-        }
-    }
-
-    private fun MarketPost.localPhotoFiles(): Set<File> =
-        (memory.photos + listOfNotNull(thumbnail)).mapNotNull { it.localFile }.toSet()
-
     override fun toggleLike(postId: String) {
         state.update { current ->
             if (current.posts.none { it.id == postId }) return@update current
@@ -96,23 +45,7 @@ class InMemoryPostRepository(
         }
     }
 
-    override suspend fun refresh() {
-        delay(600)
-        state.update { it.copy(refreshVersion = it.refreshVersion + 1) }
-    }
-
-    private fun createFeed(memoryRepository: MemoryRepository, nowMillis: Long, seedMyPosts: Boolean): PostFeed {
-        val posts = SamplePosts.create(memoryRepository, nowMillis).sortedByDescending { it.postedAtMillis }
-        val demos = if (seedMyPosts) SamplePosts.createMine(nowMillis) else emptyList()
-        val demoPosts = demos.map { it.first }
-        val comments = SampleComments.create(posts, nowMillis) + SampleComments.createForMine(demoPosts, nowMillis)
-        return PostFeed(
-            posts = (posts + demoPosts).sortedByDescending { it.postedAtMillis }
-                .map { it.copy(commentCount = comments[it.id].orEmpty().size) },
-            commentsByPost = comments,
-            recordsByPost = demos.associate { (post, record) -> post.id to record },
-        )
-    }
+    override suspend fun refresh() = Unit
 
     private fun MarketPost.withCurrentSeller(seller: Seller): MarketPost =
         if (this.seller.id == seller.id) {

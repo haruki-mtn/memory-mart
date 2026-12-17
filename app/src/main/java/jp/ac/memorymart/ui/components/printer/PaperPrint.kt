@@ -17,8 +17,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import jp.ac.memorymart.domain.PrintFrame
-import jp.ac.memorymart.domain.calculatePrintFrame
+import jp.ac.memorymart.domain.format.PrintFrame
+import jp.ac.memorymart.domain.format.calculatePrintFrame
 
 private enum class Playback { RUNNING, SKIPPING, FINISHED, PREVIEW }
 

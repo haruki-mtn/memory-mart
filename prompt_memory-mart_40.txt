@@ -1,0 +1,143 @@
+# 依頼: MEMORY MART AndroidアプリをAPIの最新仕様に対応させる
+ 
+バックエンドAPI（Azure Functions）がFirestoreの最新設計（users / memories / products / media / contents / emotions）に合わせて更新され、デプロイ済みです。Androidアプリ側をこの仕様に合わせて修正してください。以前の指示書がある場合は、この指示書が優先です。
+ 
+## 作業の進め方
+1. まず既存コードを読み、API呼び出し（HTTPクライアント、データクラス、Repository、ViewModel、画面）とFirebase Authのサインアップ処理の場所を把握する。
+2. 既存の構成・ライブラリ・命名規則（Retrofit/OkHttp、Coroutines など）に合わせて修正する。新しいライブラリは追加しない。
+3. 下の「必要な変更」をすべて反映し、ビルドが通ることを確認する。
+4. 変更したファイルと内容の一覧を最後に報告する。
+5. ここに書かれていないエンドポイントは存在しない。推測で呼び出さない（例: 思い出の編集、商品の状態変更はまだ無い）。
+ 
+## API共通
+- ベースURL: `https://memorymartapi-ebgkc0htc5a0chbj.japaneast-01.azurewebsites.net/api`
+- 全エンドポイントで `Authorization: Bearer <Firebase ID トークン>` が必須
+- エラー: 400 入力不正 / 401 トークンなし・無効 / 404 存在しない・権限なし / 500 サーバーエラー。本文は `{ "error": "..." }`
+- アプリから Firestore（users / memories / products / media）へ直接書き込まない。すべてAPI経由で行う。
+ 
+## データの考え方
+- 思い出（memory）を投稿すると、API が対応する商品（product）を同時に作成する（1対1）。
+- 投稿者（userId）と公開設定は商品側で管理される。アプリ上は従来どおり `visibility` として扱う:
+  - `"public"` = 販売中（全ユーザーに表示）
+  - `"private"` = 非公開（本人のみ表示）
+- 思い出には「中身」（contents）と「感情」（emotions）のタグを1つずつ付けられる。選択肢はAPIから取得する。
+ 
+## 必要な変更
+ 
+### 1. ユーザー（認証はFirebase Authのまま）
+- サインアップ・ログインは Firebase Authentication で行う。API用の登録処理は不要。
+- Firebaseユーザーが初めてAPIを呼んだとき、APIが `users` に4桁のユーザーID（"0001", "0002", …）を自動発行する。
+- `name` は Firebase の `displayName`、`email` は Firebase のメールアドレスから取られる。パスワードはAPIに送らない。
+- アプリから Firestore の `users` に直接書き込む処理があれば削除する。
+- サインアップ直後に displayName を設定し、トークンを強制更新してからAPIを呼ぶ:
+  ```kotlin
+  val user = Firebase.auth.createUserWithEmailAndPassword(email, password).await().user!!
+  user.updateProfile(userProfileChangeRequest { displayName = name }).await()
+  user.getIdToken(true).await()
+  ```
+- `GET /users/me` → 200
+  ```json
+  { "userId": "0001", "name": "山田", "email": "a@example.com", "createdAt": "2026-12-15T02:42:27.881Z" }
+  ```
+  ログイン後に呼び、自分の `userId` を保持する。
+ 
+### 2. タグの選択肢（新規）
+- `GET /contents` → `{ "contents": [ { "contentId": "c01", "name": "日常" }, ... ] }`（記憶の中身）
+- `GET /emotions` → `{ "emotions": [ { "emotionId": "e01", "name": "嬉しい" }, ... ] }`（感情）
+- ID順で返る。選択肢は管理者がFirestoreで追加・変更するため、**アプリ内に固定で書かず毎回APIから取得する**（画面表示時やアプリ起動時に取得してキャッシュ可）。
+- カテゴリ（`/categories`、`categoryId`、`categoryName`）は廃止済み。残っているコード・UIはすべて削除する。
+ 
+### 3. 思い出の投稿 `POST /memories`
+リクエスト:
+```json
+{
+  "title": "夏祭り",              // 必須、空文字不可
+  "content": "本文",              // 必須（空文字は可）
+  "emotionContext": "楽しかった",  // 任意、文字列（自由記述の感情・背景）
+  "recordedYear": 2026,           // 任意、整数 or null
+  "price": 500,                   // 任意、0以上の整数（円）、省略時 0
+  "visibility": "public",         // 任意、"public"(販売中) | "private"(非公開)、省略時 "public"
+  "contentId": "c01",             // 任意、GET /contents の ID。存在しないIDは 400
+  "emotionId": "e02"              // 任意、GET /emotions の ID。存在しないIDは 400
+}
+```
+レスポンス 201: `{ "memoryId": "abc123", "productId": "xyz789", "status": "pending" }`
+- 投稿画面に「中身」と「感情」の選択UI（ドロップダウンやチップ）を追加し、選んだIDを送る。
+- 価格（price）の入力欄（0以上の整数）と、公開設定（販売中 / 非公開）の切り替えを用意する。
+- ここでの `status: "pending"` は「ファイル未アップロード」の意味で、商品の公開設定とは別物。
+ 
+### 4. 投稿フロー（順序どおりに実行）
+1. `POST /memories` → `memoryId`
+2. `POST /memories/{memoryId}/upload-urls` → `{ "photoUploadUrl", "audioUploadUrl", "expiresInSeconds": 600 }`
+3. 各URLへ `PUT`（ヘッダー `x-ms-blob-type: BlockBlob`、写真は `Content-Type: image/jpeg`、音声は `audio/mpeg`）。成功は 201。
+4. `POST /memories/{memoryId}/verify` → `{ "memoryId", "hasPhoto", "hasAudio", "status": "complete" | "pending" }`
+- verify が終わるまで、その思い出は一覧・検索・ダウンロードに出てこない。
+ 
+### 5. 思い出の型（一覧・検索で共通）
+`GET /memories`（新しい順で最大100件）と `GET /search`（最大50件）は `{ "memories": [Memory] }` を返す。
+```json
+{
+  "memoryId": "abc123",
+  "productId": "xyz789",
+  "userId": "0001",
+  "contentId": "c01",
+  "contentName": "日常",
+  "emotionId": "e02",
+  "emotionName": "楽しい",
+  "title": "...",
+  "content": "...",
+  "emotionContext": "...",
+  "recordedYear": 2026,
+  "price": 500,
+  "visibility": "public",
+  "hasPhoto": true,
+  "hasAudio": true,
+  "isMine": true,
+  "createdAt": "2026-12-15T02:42:28.239Z"
+}
+```
+- `contentId` / `contentName` / `emotionId` / `emotionName` / `recordedYear` は null の場合がある（タグ未設定の思い出）。
+- 表示対象は「販売中の思い出すべて ＋ 自分の非公開の思い出」。`isMine` で自分の投稿か判定できる。
+- 一覧・詳細画面で価格とタグ名（contentName / emotionName）を表示する。
+- 詳細画面は一覧で取得したデータを使う（1件取得用のエンドポイントはまだ無い）。
+ 
+### 6. 検索 `GET /search`
+| パラメータ | 内容 |
+|---|---|
+| `q` | 任意。スペース区切りの全単語が、タイトル・本文・感情（emotionContext）・タグ名のいずれかに一致 |
+| `contentId` | 任意。複数指定可: `contentId=c01,c02` または `contentId=c01&contentId=c02`。いずれかに一致 |
+| `emotionId` | 任意。複数指定可（同上） |
+- 同じ種類のタグ同士は OR、中身と感情の間は AND。例: `contentId=c02,c03&emotionId=e03` = (家族 または 友情) かつ 懐かしい
+- `q` なしでタグだけの検索も可。
+- 検索画面に「中身」「感情」の複数選択チップを追加し、選択されたIDをカンマ区切りで送る。
+ 
+### 7. ダウンロード `GET /memories/{memoryId}/download-urls`
+```json
+{
+  "media": [
+    { "mediaId": "abc123_photo", "mediaType": "photo", "downloadUrl": "https://..." },
+    { "mediaId": "abc123_audio", "mediaType": "audio", "downloadUrl": "https://..." }
+  ],
+  "photoDownloadUrl": "https://...",
+  "audioDownloadUrl": "https://...",
+  "expiresInSeconds": 600
+}
+```
+- `media` は写真→音声の順。`sortOrder` は廃止済みなので使わない。
+- URLの有効期限は10分。期限切れの場合は再取得する。
+ 
+### 8. 削除 `DELETE /memories/{memoryId}`
+- 200: `{ "memoryId", "productId", "deleted": true }`
+- 思い出と一緒に商品・写真・音声もすべて削除される。本人以外は 404。
+- 以前の「商品に紐付いているため削除不可（409）」は無くなった。409 の処理があれば削除する。
+- 削除前に確認ダイアログを表示する（元に戻せない）。
+ 
+## 完了条件
+- カテゴリ関連のコード・UIが残っていない
+- サインアップ時に displayName を設定し、アプリから Firestore に直接書き込んでいない
+- 投稿画面で 中身・感情・価格・公開設定 を指定でき、送信される
+- タグの選択肢を GET /contents・GET /emotions から取得している（固定値で持っていない）
+- 一覧・詳細に価格とタグ名が表示される
+- 検索でタグの複数選択（OR）と、中身×感情の組み合わせ（AND）ができる
+- `GET /users/me` で自分の userId が取得できる
+- ビルドが通る

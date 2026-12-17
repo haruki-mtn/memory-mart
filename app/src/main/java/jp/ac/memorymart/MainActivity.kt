@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
-import jp.ac.memorymart.data.AppGraph
+import jp.ac.memorymart.di.AppGraph
 import jp.ac.memorymart.session.SessionViewModel
 import jp.ac.memorymart.ui.navigation.MemoryMartApp
 import jp.ac.memorymart.ui.theme.MemoryMartTheme

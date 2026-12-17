@@ -1,6 +1,6 @@
 package jp.ac.memorymart.data.repository
 
-import jp.ac.memorymart.data.model.Comment
+import jp.ac.memorymart.domain.model.Comment
 import kotlinx.coroutines.flow.Flow
 
 interface CommentRepository {

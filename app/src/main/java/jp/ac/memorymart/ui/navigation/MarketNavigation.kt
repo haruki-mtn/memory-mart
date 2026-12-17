@@ -17,29 +17,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import jp.ac.memorymart.R
 import jp.ac.memorymart.data.auth.AuthRepository
-import jp.ac.memorymart.data.model.MarketPost
-import jp.ac.memorymart.data.model.MemoryCategory
-import jp.ac.memorymart.data.model.NotificationKind
+import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.domain.model.NotificationKind
 import jp.ac.memorymart.data.repository.NotificationRepository
 import jp.ac.memorymart.data.repository.PostRepository
 import jp.ac.memorymart.data.repository.SearchHistoryRepository
-import jp.ac.memorymart.data.sample.SamplePosts
-import jp.ac.memorymart.domain.PostSearchEngine
-import jp.ac.memorymart.ui.market.MarketHomeRoute
-import jp.ac.memorymart.ui.market.MarketNoticesScreen
-import jp.ac.memorymart.ui.market.MarketProfileScreen
-import jp.ac.memorymart.ui.market.MarketTab
-import jp.ac.memorymart.ui.market.marketTab
-import jp.ac.memorymart.ui.market.marketTabContentModifier
-import jp.ac.memorymart.ui.market.search.SearchScreen
-import jp.ac.memorymart.ui.market.search.SearchViewModel
-import jp.ac.memorymart.ui.shelf.chipRes
+import jp.ac.memorymart.domain.search.PostSearchEngine
+import jp.ac.memorymart.ui.home.MarketHomeRoute
+import jp.ac.memorymart.ui.notice.MarketNoticesScreen
+import jp.ac.memorymart.ui.profile.MarketProfileScreen
+import jp.ac.memorymart.ui.main.MarketTab
+import jp.ac.memorymart.ui.main.marketTab
+import jp.ac.memorymart.ui.main.marketTabContentModifier
+import jp.ac.memorymart.ui.search.SearchScreen
+import jp.ac.memorymart.ui.search.SearchViewModel
 
 internal const val RESET_MARKET_HOME = "resetMarketHome"
 private const val SCROLL_MARKET_HOME_TO_TOP = "scrollMarketHomeToTop"
 private const val TAB_FADE_MILLIS = 150
 private const val REQUEST_SEARCH_FOCUS = "requestSearchFocus"
-private val companionQuestion = Regex("誰と|誰かと|何人で|家族は何人")
 
 internal fun NavHostController.selectMarketTab(tab: MarketTab) {
     val currentTab = currentDestination?.marketTab()
@@ -101,13 +97,10 @@ internal fun NavGraphBuilder.marketGraph(
             )
         }
         composable(Routes.Search) { entry ->
-            val categoryNames = MemoryCategory.entries.associateWith { stringResource(it.chipRes()) }
-            val factory = remember(categoryNames) {
+            val factory = remember(posts, searchHistory) {
                 viewModelFactory {
                     initializer {
-                        SearchViewModel(posts, searchHistory, PostSearchEngine(categoryNames) { post ->
-                            recordedCompanions(post, posts)
-                        })
+                        SearchViewModel(posts, searchHistory, PostSearchEngine())
                     }
                 }
             }
@@ -146,40 +139,23 @@ internal fun NavGraphBuilder.marketGraph(
         composable(Routes.Profile) {
             val feed by posts.feed.collectAsStateWithLifecycle()
             val user by auth.currentUser.collectAsStateWithLifecycle()
-            val myPosts = remember(feed.posts, feed.me.id) { feed.posts.filter { it.seller.id == feed.me.id } }
-            val login: () -> Unit = { navController.navigate(Routes.Auth) { launchSingleTop = true } }
             val status = stringResource(when {
                 !cloudEnabled -> R.string.market_cloud_unavailable
-                user != null -> R.string.market_profile_signed_in
+                user != null -> R.string.account_sign_in_anonymous
                 else -> R.string.market_profile_guest
             })
             MarketProfileScreen(
                 seller = feed.me,
                 status = status,
-                postCount = myPosts.size,
-                receivedLikes = myPosts.sumOf { it.likeCount },
+                postCount = feed.posts.count { it.remote?.isMine == true },
                 likedCount = feed.likedIds.size,
                 onOpenSeller = { navController.navigate(Routes.seller(feed.me.id)) },
-                onLogin = login.takeIf { cloudEnabled && user == null },
                 onPosts = { navController.navigate(Routes.MyPosts) },
                 onLikes = { navController.navigate(Routes.LikedPosts) },
-                onAccount = {
-                    if (auth.currentUser.value == null) login()
-                    else navController.navigate(Routes.Account) { launchSingleTop = true }
-                },
+                onAccount = { navController.navigate(Routes.Account) { launchSingleTop = true } },
                 onAbout = { navController.navigate(Routes.About) },
                 modifier = marketTabContentModifier(),
             )
         }
     }
 }
-
-private fun recordedCompanions(post: MarketPost, posts: PostRepository): List<String> {
-    if (!post.seller.isOfficial) {
-        return listOfNotNull((posts.getRecord(post.id) ?: SamplePosts.record(post.id))?.companions)
-    }
-    return post.memory.dialogue
-        .filter { it.hasRecord && companionQuestion.containsMatchIn(it.question) }
-        .map { it.answer }
-}
-

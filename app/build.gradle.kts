@@ -51,6 +51,9 @@ android {
 
 dependencies {
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.exifinterface)
     implementation(libs.zxing.core)
     implementation(platform(libs.androidx.compose.bom))

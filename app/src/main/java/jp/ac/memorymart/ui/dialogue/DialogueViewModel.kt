@@ -8,7 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import jp.ac.memorymart.data.dialogue.DialogueAnswer
 import jp.ac.memorymart.data.dialogue.DialogueProvider
-import jp.ac.memorymart.data.model.Memory
+import jp.ac.memorymart.domain.model.Memory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

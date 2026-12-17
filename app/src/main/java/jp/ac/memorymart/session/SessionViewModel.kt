@@ -13,17 +13,10 @@ import kotlinx.coroutines.launch
 
 data class SessionUiState(
     val touchedIds: List<String> = emptyList(),
-    val draft: String = "",
     val returnToEntranceCount: Int = 0,
-    val focusMemoryId: String? = null,
 )
 
-/**
- * 触れた記憶と、預ける文章をプロセスのメモリだけで持つ。
- * SavedStateHandle には入れない。プロセスが終われば捨てる。
- * ログイン状態はここには入れない。入店画面へ戻っても、ログインは残る。
- * 入力文を Logcat に出さないこと。
- */
+/** 開いた公式の記憶を保持し、展示時の無操作で入店画面への復帰を通知する。 */
 class SessionViewModel(
     private val exhibitionMode: Boolean,
 ) : ViewModel() {
@@ -50,21 +43,7 @@ class SessionViewModel(
 
     fun touch(id: String) {
         session.touch(id)
-        publish()
-    }
-
-    fun updateDraft(text: String) {
-        session.updateDraft(text)
-        publish()
-        onUserInteraction()
-    }
-
-    fun focusMemory(id: String) {
-        _uiState.update { it.copy(focusMemoryId = id) }
-    }
-
-    fun clearFocus() {
-        _uiState.update { it.copy(focusMemoryId = null) }
+        _uiState.update { it.copy(touchedIds = session.touchedIds()) }
     }
 
     fun returnToEntrance() {
@@ -74,18 +53,7 @@ class SessionViewModel(
         _uiState.update { current ->
             current.copy(
                 touchedIds = emptyList(),
-                draft = "",
-                focusMemoryId = null,
                 returnToEntranceCount = current.returnToEntranceCount + 1,
-            )
-        }
-    }
-
-    private fun publish() {
-        _uiState.update { current ->
-            current.copy(
-                touchedIds = session.touchedIds(),
-                draft = session.draft,
             )
         }
     }

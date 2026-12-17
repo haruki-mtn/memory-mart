@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import jp.ac.memorymart.data.model.PackageMotif
+import jp.ac.memorymart.domain.model.PackageMotif
 
 /** 王冠の上端。棚カードの表示範囲は、この値を基準にする。 */
 internal const val OrangeCrownTop = 0.20f
