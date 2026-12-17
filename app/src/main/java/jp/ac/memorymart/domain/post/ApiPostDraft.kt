@@ -1,11 +1,12 @@
 package jp.ac.memorymart.domain.post
 
 import java.io.File
+import jp.ac.memorymart.domain.model.TagOption
 import java.time.Year
 import jp.ac.memorymart.domain.model.MemoryPhoto
 
 internal enum class PostField(val limit: Int, val multiline: Boolean = false) {
-    TITLE(20), SUMMARY(200, true), FEELING(10),
+    TITLE(20), SUMMARY(200, true),
 }
 
 internal enum class PostVisibility(val apiValue: String) { PUBLIC("public"), PRIVATE("private") }
@@ -14,11 +15,12 @@ internal data class PostSubmission(
     val price: Int,
     val title: String,
     val content: String,
-    val emotion: String,
     val year: Int?,
     val visibility: PostVisibility,
     val photo: File,
     val audio: File,
+    val contentTag: TagOption? = null,
+    val emotionTag: TagOption? = null,
 )
 
 internal data class ApiPostDraft(
@@ -28,8 +30,10 @@ internal data class ApiPostDraft(
     val visibility: PostVisibility = PostVisibility.PUBLIC,
     val photo: MemoryPhoto? = null,
     val audio: File? = null,
+    val contentTag: TagOption? = null,
+    val emotionTag: TagOption? = null,
 ) {
-    val hasInput get() = fields.values.any { it.isNotEmpty() } || year.isNotEmpty() ||
+    val hasInput get() = contentTag != null || emotionTag != null || fields.values.any { it.isNotEmpty() } || year.isNotEmpty() ||
         price.isNotEmpty() || visibility != PostVisibility.PUBLIC || photo != null || audio != null
 
     fun edit(field: PostField, value: String): ApiPostDraft {
@@ -62,8 +66,8 @@ internal object PostDraftValidator {
         val content = draft.fields[PostField.SUMMARY].orEmpty().trim()
         if (title.isEmpty() || !validYear(draft.year)) return null
         return PostSubmission(
-            price, title, content, draft.fields[PostField.FEELING].orEmpty().trim(),
-            draft.year.toIntOrNull(), draft.visibility, photo, audio,
+            price, title, content,
+            draft.year.toIntOrNull(), draft.visibility, photo, audio, draft.contentTag, draft.emotionTag,
         )
     }
 }

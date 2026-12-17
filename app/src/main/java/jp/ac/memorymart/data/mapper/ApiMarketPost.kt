@@ -17,9 +17,7 @@ internal data class ApiPostLabels(
     val someone: String,
     val you: String,
     val questionYear: String,
-    val questionEmotion: String,
     val answerYear: String,
-    val answerEmotion: String,
 )
 
 internal fun ApiMemory.toMarketPost(
@@ -30,12 +28,9 @@ internal fun ApiMemory.toMarketPost(
     val motifs = PackageMotif.entries
     val motif = motifs[Math.floorMod(memoryId.hashCode(), motifs.size)]
     val seller = if (isMine) me.copy(displayName = labels.you) else Seller(userId.orEmpty(), labels.someone, "")
-    val dialogue = buildList {
-        recordedYear?.let { add(DialogueEntry(labels.questionYear, labels.answerYear.format(it), true)) }
-        emotionContext.takeIf { it.isNotBlank() }?.let {
-            add(DialogueEntry(labels.questionEmotion, labels.answerEmotion.format(it), true))
-        }
-    }
+    val dialogue = listOfNotNull(
+        recordedYear?.let { DialogueEntry(labels.questionYear, labels.answerYear.format(it), true) },
+    )
     val createdAtMillis = try {
         createdAt?.let { Instant.parse(it).toEpochMilli() }
     } catch (_: DateTimeParseException) {
@@ -52,7 +47,7 @@ internal fun ApiMemory.toMarketPost(
         memory = Memory(
             id = memoryId, motif = motif, title = title,
             recordNo = RecordNumbers.from(receiptYear, memoryId), recorderProfile = seller.displayName, place = "",
-            tags = emptyList(), recordedAt = "", summary = content, background = "",
+            tags = listOfNotNull(contentName, emotionName), recordedAt = "", summary = content, background = "",
             ingredients = emptyList(), containsNote = "", photos = emptyList(),
             audioCaption = null, dialogue = dialogue,
         ),
@@ -60,7 +55,9 @@ internal fun ApiMemory.toMarketPost(
         commentCount = 0,
         postedAtMillis = createdAtMillis ?: Long.MIN_VALUE,
         remote = RemotePostInfo(
-            userId, price, recordedYear, emotionContext, hasPhoto, hasAudio, revision,
+            userId, price, recordedYear, hasPhoto, hasAudio, revision,
+            productId = productId, contentId = contentId, emotionId = emotionId,
+            contentName = contentName, emotionName = emotionName,
             isMine = isMine, isPrivate = visibility == "private",
         ),
     )

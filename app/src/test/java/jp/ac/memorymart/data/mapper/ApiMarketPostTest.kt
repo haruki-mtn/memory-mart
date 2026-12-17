@@ -14,14 +14,30 @@ import org.junit.Test
 import java.time.Instant
 
 class ApiMarketPostTest {
-    private val labels = ApiPostLabels("誰か", "あなた", "いつ", "気持ち", "%d年", "記録「%s」")
+    private val labels = ApiPostLabels("誰か", "あなた", "いつ", "%d年")
     private val me = Seller("local", "利用者", "", isMe = true)
     private val memory = ApiMemory(
         memoryId = "record-1", title = "題名", content = "本文", userId = "0001", price = 500,
-        emotionContext = "", recordedYear = null, visibility = "public", hasPhoto = false,
+        recordedYear = null, visibility = "public", hasPhoto = false,
         hasAudio = false, isMine = false, createdAt = null,
     )
     private val engine = PostSearchEngine()
+
+    @Test
+    fun preservesProductAndOptionalTagNamesInDisplayOrder() {
+        val tagged = memory.copy(
+            productId = "p01", contentId = "c01", contentName = "日常",
+            emotionId = "e02", emotionName = "楽しい",
+        )
+        val post = tagged.toMarketPost(me, labels, 1)
+        assertEquals("p01", post.remote?.productId)
+        assertEquals("c01", post.remote?.contentId)
+        assertEquals("e02", post.remote?.emotionId)
+        assertEquals(listOf("日常", "楽しい"), post.memory.tags)
+        assertTrue(memory.toMarketPost(me, labels, 1).memory.tags.isEmpty())
+        val single = tagged.copy(contentId = null, contentName = null)
+        assertEquals(listOf("楽しい"), single.toMarketPost(me, labels, 1).memory.tags)
+    }
 
     @Test
     fun preservesPriceAndUserIdIncludingLeadingZeros() {
@@ -36,7 +52,7 @@ class ApiMarketPostTest {
     fun mapsOnlyRecordedDetailsAndSortsUnknownYearsLast() {
         val recent = memory.copy(
             memoryId = "record-2", createdAt = "2026-12-09T10:50:00.493+09:00",
-            recordedYear = 2020, emotionContext = "安心", isMine = true,
+            recordedYear = 2020, isMine = true,
         ).toMarketPost(me, labels, 2)
         val older = memory.copy(memoryId = "record-3", recordedYear = 2001)
             .toMarketPost(me, labels, 2)
@@ -45,7 +61,7 @@ class ApiMarketPostTest {
         assertTrue(unknown.memory.dialogue.isEmpty())
         assertEquals(Instant.parse("2026-12-09T01:50:00.493Z").toEpochMilli(), recent.postedAtMillis)
         assertEquals("あなた", recent.seller.displayName)
-        assertEquals(listOf("2020年", "記録「安心」"), recent.memory.dialogue.map { it.answer })
+        assertEquals(listOf("2020年"), recent.memory.dialogue.map { it.answer })
         assertEquals(listOf(older, recent, unknown), engine.sort(listOf(unknown, recent, older), SearchSort.OLDEST_MEMORY))
     }
 }

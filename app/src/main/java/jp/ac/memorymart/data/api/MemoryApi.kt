@@ -21,7 +21,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.net.URLEncoder
+import jp.ac.memorymart.domain.model.TagOption
+import jp.ac.memorymart.domain.model.TagFilter
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 
@@ -32,13 +33,17 @@ data class Memory(
     val content: String,
     val userId: String?,
     val price: Int,
-    val emotionContext: String,
     val recordedYear: Int?,
     val visibility: String,    // "public" or "private"
     val hasPhoto: Boolean,
     val hasAudio: Boolean,
     val isMine: Boolean,       // true if the signed-in user created it
-    val createdAt: String?     // ISO date text, e.g. 2026-12-09T01:50:00.493Z
+    val createdAt: String?,
+    val productId: String? = null,
+    val contentId: String? = null,
+    val contentName: String? = null,
+    val emotionId: String? = null,
+    val emotionName: String? = null,
 )
 
 data class ApiUser(val userId: String, val name: String?, val email: String?, val createdAt: String?)
@@ -46,7 +51,6 @@ data class ApiUser(val userId: String, val name: String?, val email: String?, va
 data class MediaLink(
     val mediaId: String,
     val mediaType: String,
-    val sortOrder: Int,
     val downloadUrl: String,
 )
 
@@ -84,9 +88,28 @@ object MemoryApi {
     suspend fun listMemories(): List<Memory> =
         parseMemories(get("/memories").getJSONArray("memories"))
 
-    suspend fun searchMemories(query: String): List<Memory> {
-        val path = "/search?q=" + URLEncoder.encode(query, "UTF-8")
+    internal suspend fun contents() = options("contents", "contentId")
+    internal suspend fun emotions() = options("emotions", "emotionId")
+
+    private suspend fun options(key: String, id: String): List<TagOption> {
+        val array = get("/$key").getJSONArray(key)
+        return List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            TagOption(item.getString(id), item.getString("name"))
+        }
+    }
+
+    internal suspend fun searchMemories(query: String, filter: TagFilter): List<Memory> {
+        val path = searchPath(query, filter)
         return parseMemories(get(path).getJSONArray("memories"))
+    }
+
+    internal fun searchPath(query: String, filter: TagFilter): String {
+        val url = "$BASE_URL/search".toHttpUrl().newBuilder()
+        if (query.isNotBlank()) url.addQueryParameter("q", query.trim())
+        if (filter.contents.isNotEmpty()) url.addQueryParameter("contentId", filter.contents.joinToString(","))
+        if (filter.emotions.isNotEmpty()) url.addQueryParameter("emotionId", filter.emotions.joinToString(","))
+        return "/search" + (url.build().encodedQuery?.let { "?$it" } ?: "")
     }
 
     internal suspend fun getCurrentUser(user: FirebaseUser): ApiUser {
@@ -107,9 +130,9 @@ object MemoryApi {
             val entry = array.getJSONObject(index)
             MediaLink(
                 entry.getString("mediaId"), entry.getString("mediaType"),
-                entry.getInt("sortOrder"), entry.getString("downloadUrl"),
+                entry.getString("downloadUrl"),
             )
-        }.sortedBy { it.sortOrder }
+        }
         return MemoryLinks(
             photoUrl = json.optionalText("photoDownloadUrl"),
             audioUrl = json.optionalText("audioDownloadUrl"),
@@ -127,10 +150,10 @@ object MemoryApi {
     /** Resume after creation with new upload URLs and verify both media files. */
     internal class SignedInWriter(private val owner: FirebaseUser) {
         suspend fun create(
-            title: String, content: String, price: Int, emotionContext: String,
-            recordedYear: Int?, visibility: String,
+            title: String, content: String, price: Int,
+            recordedYear: Int?, visibility: String, contentId: String?, emotionId: String?,
         ): String {
-            val body = createBody(title, content, price, emotionContext, recordedYear, visibility)
+            val body = createBody(title, content, price, recordedYear, visibility, contentId, emotionId)
             return write("", "POST", body).getString("memoryId")
         }
 
@@ -146,7 +169,8 @@ object MemoryApi {
         }
 
         suspend fun deleteMemory(id: String) {
-            write("/${encodedId(id)}", "DELETE")
+            val result = write("/${encodedId(id)}", "DELETE")
+            check(result.getBoolean("deleted") && result.getString("memoryId") == id)
         }
 
         private suspend fun write(path: String, method: String, body: RequestBody = "".toRequestBody()): JSONObject {
@@ -180,16 +204,17 @@ object MemoryApi {
     // ------------------------------------------------------------------
 
     private fun createBody(
-        title: String, content: String, price: Int, emotionContext: String,
-        recordedYear: Int?, visibility: String,
+        title: String, content: String, price: Int,
+        recordedYear: Int?, visibility: String, contentId: String?, emotionId: String?,
     ): RequestBody {
         require(title.isNotBlank() && price >= 0)
         val json = JSONObject()
             .put("title", title)
             .put("content", content)
             .put("price", price)
-            .put("emotionContext", emotionContext)
             .put("visibility", visibility)
+            .putOpt("contentId", contentId)
+            .putOpt("emotionId", emotionId)
         if (recordedYear != null) json.put("recordedYear", recordedYear)
         return json.toString().toRequestBody(JSON_TYPE)
     }
@@ -199,11 +224,15 @@ object MemoryApi {
 
     private fun parseMemory(o: JSONObject) = Memory(
         memoryId = o.getString("memoryId"),
+        productId = o.getString("productId"),
+        contentId = o.optionalText("contentId"),
+        contentName = o.optionalText("contentName"),
+        emotionId = o.optionalText("emotionId"),
+        emotionName = o.optionalText("emotionName"),
         title = o.optionalText("title").orEmpty(),
         content = o.optionalText("content").orEmpty(),
         userId = o.optionalText("userId"),
         price = o.optInt("price", 0),
-        emotionContext = o.optionalText("emotionContext").orEmpty(),
         recordedYear = if (o.isNull("recordedYear")) null else o.getInt("recordedYear"),
         visibility = o.optionalText("visibility") ?: "private",
         hasPhoto = o.optBoolean("hasPhoto", false),

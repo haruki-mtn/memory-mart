@@ -2,6 +2,8 @@ package jp.ac.memorymart.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import jp.ac.memorymart.ui.components.TagLoader
+import jp.ac.memorymart.domain.model.TagFilter
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.data.repository.CloudPosts
 import jp.ac.memorymart.data.repository.PostLoadStatus
@@ -22,6 +24,7 @@ internal enum class SearchMode { LANDING, SUGGEST, RESULTS }
 
 internal data class SearchUiState(
     val query: String = "",
+    val filter: TagFilter = TagFilter(),
     val mode: SearchMode = SearchMode.LANDING,
     val sort: SearchSort = SearchSort.NEWEST,
     val history: List<String> = emptyList(),
@@ -38,6 +41,7 @@ internal class SearchViewModel(
     private val engine: PostSearchEngine,
 ) : ViewModel() {
     private val cloud = posts as? CloudPosts
+    val tagLoader = TagLoader(cloud, viewModelScope)
     private var feed = posts.feed.value
     private var searchJob: Job? = null
     private var remoteIds = emptyList<String>()
@@ -53,7 +57,10 @@ internal class SearchViewModel(
                 feed = updated
                 state.update { it.copy(history = queries) }
                 when {
-                    accountChanged -> returnToLanding()
+                    accountChanged -> {
+                        returnToLanding()
+                        tagLoader.load()
+                    }
                     postsChanged -> {
                         state.update(::derive)
                         runSearch(keepResults = true)
@@ -65,7 +72,8 @@ internal class SearchViewModel(
     }
 
     fun editQuery(query: String) {
-        if (query.isEmpty()) returnToLanding()
+        if (query.isEmpty() && !state.value.filter.isEmpty) submit("")
+        else if (query.isEmpty()) returnToLanding()
         else changeMode(SearchMode.SUGGEST, query)
     }
 
@@ -74,9 +82,20 @@ internal class SearchViewModel(
         if (query.isNotEmpty()) changeMode(SearchMode.SUGGEST, query)
     }
 
+    fun toggleContent(id: String) = changeFilter { copy(contents = contents.toggle(id)) }
+    fun toggleEmotion(id: String) = changeFilter { copy(emotions = emotions.toggle(id)) }
+
+    private fun Set<String>.toggle(id: String) = if (id in this) this - id else this + id
+
+    private fun changeFilter(change: TagFilter.() -> TagFilter) {
+        state.update { it.copy(filter = it.filter.change()) }
+        if (!submit(state.value.query)) returnToLanding()
+    }
+
     fun submit(query: String): Boolean {
-        if (SearchQueryNormalizer.normalize(query).isEmpty()) return false
-        history.add(query)
+        val blank = SearchQueryNormalizer.normalize(query).isEmpty()
+        if (blank && state.value.filter.isEmpty) return false
+        if (!blank) history.add(query)
         state.update { it.copy(query = query.trim(), mode = SearchMode.RESULTS) }
         runSearch()
         return true
@@ -87,12 +106,12 @@ internal class SearchViewModel(
     }
 
     fun retry() {
-        if (state.value.query.isBlank()) viewModelScope.launch { posts.refresh() }
+        if (state.value.mode != SearchMode.RESULTS) viewModelScope.launch { posts.refresh() }
         else runSearch()
     }
 
     fun returnToLanding() {
-        state.update { it.copy(sort = SearchSort.NEWEST) }
+        state.update { it.copy(sort = SearchSort.NEWEST, filter = TagFilter()) }
         changeMode(SearchMode.LANDING, "")
     }
 
@@ -118,7 +137,7 @@ internal class SearchViewModel(
         searchJob?.cancel()
         if (!keepResults) remoteIds = emptyList()
         val request = state.value
-        if (cloud == null || request.mode != SearchMode.RESULTS || request.query.isBlank()) {
+        if (cloud == null || request.mode != SearchMode.RESULTS) {
             state.update(::derive)
             return
         }
@@ -126,7 +145,7 @@ internal class SearchViewModel(
         val revision = feed.sessionRevision
         searchJob = viewModelScope.launch {
             try {
-                val hits = cloud.search(request.query)
+                val hits = cloud.search(request.query, request.filter)
                 if (posts.feed.value.sessionRevision != revision) return@launch
                 feed = posts.feed.value
                 remoteIds = hits.map { it.id }
@@ -151,13 +170,13 @@ internal class SearchViewModel(
                 status = feed.status,
             )
         }
-        val byKeyword = cloud != null && base.query.isNotBlank()
-        val matches = if (byKeyword) remoteIds.mapNotNull(feed.searchedPosts::get)
+        val remoteSearch = cloud != null
+        val matches = if (remoteSearch) remoteIds.mapNotNull(feed.searchedPosts::get)
             else engine.matchingPosts(feed.posts, base.query)
         return base.copy(
             suggestions = emptyList(),
             results = engine.sort(matches, base.sort),
-            status = if (byKeyword) base.status else feed.status,
+            status = if (remoteSearch) base.status else feed.status,
         )
     }
 }

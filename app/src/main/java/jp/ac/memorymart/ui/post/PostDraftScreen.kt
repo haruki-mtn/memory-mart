@@ -20,23 +20,19 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,10 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -61,10 +55,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import jp.ac.memorymart.domain.model.TagFilter
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.post.PostField
 import jp.ac.memorymart.domain.post.PostDraftValidator
 import jp.ac.memorymart.domain.post.PostVisibility
+import jp.ac.memorymart.ui.components.MarketChoiceRow
+import jp.ac.memorymart.ui.components.MemoryTags
 import jp.ac.memorymart.ui.detail.MarketPageBar
 import jp.ac.memorymart.ui.detail.MemoryPlayback
 import jp.ac.memorymart.ui.theme.MemoryMartTheme
@@ -131,6 +128,14 @@ internal fun PostDraftRoute(
         onOpenPhotos = { photoSheet = true },
         onRemovePhoto = model::removePhoto,
         onPrice = model::editPrice,
+        tags = {
+            val tags by model.tagLoader.tags.collectAsStateWithLifecycle()
+            val draft = state.draft
+            MemoryTags(
+                tags, TagFilter(setOfNotNull(draft.contentTag?.id), setOfNotNull(draft.emotionTag?.id)),
+                model.tagLoader::load, model::toggleContent, model::toggleEmotion, state.editable,
+            )
+        },
         onEdit = model::edit,
         onYear = model::editYear,
         onVisibility = model::setVisibility,
@@ -211,6 +216,7 @@ private fun PostDraftScreen(
     onOpenPhotos: () -> Unit,
     onRemovePhoto: () -> Unit,
     onPrice: (String) -> Unit,
+    tags: @Composable () -> Unit = {},
     onEdit: (PostField, String) -> Unit,
     onYear: (String) -> Unit,
     onVisibility: (PostVisibility) -> Unit,
@@ -260,23 +266,18 @@ private fun PostDraftScreen(
                 DraftTextField(field, draft.fields[field].orEmpty(), onEdit,
                     required = field == PostField.TITLE, enabled = state.editable)
             }
-            val yearLabel = stringResource(R.string.post_recorded_year)
-            val yearInvalid = !PostDraftValidator.validYear(draft.year)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DraftHeading(yearLabel)
-                TextField(
-                    value = draft.year,
-                    onValueChange = onYear,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = yearLabel },
-                    enabled = state.editable,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = if (yearInvalid) {
-                        { Text(stringResource(R.string.post_year_invalid, PostDraftValidator.FIRST_YEAR, PostDraftValidator.currentYear),
-                            color = colors.onSurfaceVariant) }
-                    } else null,
-                )
-            }
+            DraftNumberField(
+                label = stringResource(R.string.post_recorded_year),
+                value = draft.year,
+                onEdit = onYear,
+                enabled = state.editable,
+                validationMessage = if (!PostDraftValidator.validYear(draft.year)) {
+                    stringResource(
+                        R.string.post_year_invalid, PostDraftValidator.FIRST_YEAR, PostDraftValidator.currentYear,
+                    )
+                } else null,
+            )
+            tags()
             VisibilityField(draft.visibility, state.editable, onVisibility)
             HorizontalDivider()
             PriceRow(draft.price, onPrice, state.editable)
@@ -318,20 +319,16 @@ private fun RecordingField(
 
 @Composable
 private fun VisibilityField(selected: PostVisibility, enabled: Boolean, onSelect: (PostVisibility) -> Unit) {
-    Column(Modifier.selectableGroup()) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(PostFormStyle.itemGap)) {
         DraftHeading(stringResource(R.string.post_visibility))
         PostVisibility.entries.forEach { option ->
-            val isSelected = selected == option
             val isPublic = option == PostVisibility.PUBLIC
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = PostFormStyle.touch)
-                    .selectable(isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(option) }),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(isSelected, onClick = null, enabled = enabled)
-                Text(stringResource(if (isPublic) R.string.post_public else R.string.post_private))
-            }
+            MarketChoiceRow(
+                label = stringResource(if (isPublic) R.string.post_public else R.string.post_private),
+                selected = selected == option,
+                enabled = enabled,
+                onSelect = { onSelect(option) },
+            )
             if (isPublic) FormNote(R.string.post_public_help)
         }
     }

@@ -13,8 +13,14 @@ import jp.ac.memorymart.domain.model.PackageMotif
 import jp.ac.memorymart.domain.model.RemotePostInfo
 import jp.ac.memorymart.domain.model.Seller
 import jp.ac.memorymart.domain.model.SoldOutItem
+import jp.ac.memorymart.domain.model.TagOption
+import jp.ac.memorymart.domain.model.TagOptions
 
 internal object PreviewData {
+    val tagOptions = TagOptions(
+        contents = listOf(TagOption("preview-day", "日常"), TagOption("preview-trip", "旅")),
+        emotions = listOf(TagOption("preview-joy", "嬉しい"), TagOption("preview-calm", "穏やか")),
+    )
     val me = Seller("me", "あなた", "", isMe = true)
     val seller = Seller("preview-seller", "誰かの記憶", "")
     val archive = Seller("preview-archive", "Memory Archive（公式）", "残された記憶を整理しています。", isOfficial = true)
@@ -88,7 +94,7 @@ internal object PreviewData {
         return MarketPost(
             id = postId, seller = author, memory = memory, likeCount = 0, commentCount = 0,
             postedAtMillis = postedAt,
-            remote = RemotePostInfo(null, 500, 2026, memory.containsNote, false, hasAudio, 0L, isMine = author.isMe),
+            remote = RemotePostInfo(null, 500, 2026, false, hasAudio, 0L, isMine = author.isMe),
         )
     }
 }

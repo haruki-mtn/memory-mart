@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MarketPost
+import jp.ac.memorymart.ui.components.MemoryTags
 import jp.ac.memorymart.ui.preview.PreviewData
 import jp.ac.memorymart.data.repository.PostLoadStatus
 import jp.ac.memorymart.ui.home.PostReadMessage
@@ -135,10 +137,24 @@ internal fun SearchScreen(
             },
             onSubmit = { submit(state.query) },
             onBack = ::goBack,
-            onClear = model::returnToLanding,
+            onClear = { model.editQuery("") },
             inputModifier = Modifier.focusRequester(focusRequester)
                 .onFocusChanged { if (it.isFocused) model.focusQuery() },
         )
+        if (state.status != PostLoadStatus.Unconfigured) {
+            val tags by model.tagLoader.tags.collectAsStateWithLifecycle()
+            Column(
+                Modifier.padding(horizontal = MarketStyle.horizontalPadding),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MemoryTags(
+                    tags, state.filter, model.tagLoader::load,
+                    onContent = { model.toggleContent(it.id); gridState.requestScrollToItem(0); closeKeyboard() },
+                    onEmotion = { model.toggleEmotion(it.id); gridState.requestScrollToItem(0); closeKeyboard() },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
         val bodyAlpha = remember(state.mode) { Animatable(0f) }
         LaunchedEffect(bodyAlpha) { bodyAlpha.animateTo(1f, tween(SEARCH_FADE_MILLIS)) }
         Column(Modifier.weight(1f).graphicsLayer { alpha = bodyAlpha.value }) {

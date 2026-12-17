@@ -111,7 +111,7 @@ internal class CommentDraftViewModel : ViewModel() {
     var text by mutableStateOf("")
 }
 
-internal enum class PostDeletion { Idle, Deleting, Deleted, LinkedToProduct, Failed }
+internal enum class PostDeletion { Idle, Deleting, Deleted, Failed }
 
 internal class PostDeletionViewModel : ViewModel() {
     private val deletion = MutableStateFlow(PostDeletion.Idle)
@@ -124,7 +124,6 @@ internal class PostDeletionViewModel : ViewModel() {
             try {
                 deletion.value = when (posts.deletePost(id)) {
                     DeleteResult.Deleted -> PostDeletion.Deleted
-                    DeleteResult.LinkedToProduct -> PostDeletion.LinkedToProduct
                     DeleteResult.Failed -> PostDeletion.Failed
                 }
             } finally {
@@ -165,7 +164,6 @@ internal fun MarketPostDetailRoute(
             { navController.navigate(Routes.dialogue(id)) }, back, backLabel,
             deleting = deleteState == PostDeletion.Deleting,
             deleteError = when (deleteState) {
-                PostDeletion.LinkedToProduct -> R.string.post_delete_linked
                 PostDeletion.Failed -> R.string.post_delete_failed
                 else -> null
             },

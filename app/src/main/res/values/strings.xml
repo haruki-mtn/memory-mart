@@ -9,7 +9,10 @@
     <string name="price_yen">¥%1$,d</string>
     <string name="post_price_yen">価格（円）</string>
     <string name="post_price_invalid">0〜2,147,483,647の整数を半角で入力してください。</string>
-    <string name="post_delete_linked">商品に紐付いているため、この記憶は削除できません。</string>
+    <string name="tag_content">種類</string>
+    <string name="tag_emotion">感情</string>
+    <string name="tag_retry">タグを再読み込み</string>
+    <string name="tag_loading">タグを読み込み中…</string>
     <string name="entrance_logo_description">%1$s のロゴ</string>
     <string name="entrance_welcome_label">WELCOME</string>
     <string name="entrance_enter">入店する</string>
@@ -189,7 +192,6 @@
     <string name="post_cancel">キャンセル</string>
     <string name="post_title">題名</string>
     <string name="post_summary">概要</string>
-    <string name="post_feeling">気持ち</string>
     <string name="post_price">価格</string>
     <string name="post_counter">%1$d/%2$d</string>
     <string name="post_missing_title">題名を入力してください</string>
@@ -200,7 +202,7 @@
     <string name="post_back_home">ホームに戻る</string>
     <string name="post_delete_link">この出品を削除</string>
     <string name="post_delete_title">この出品を削除しますか？</string>
-    <string name="post_delete_message">写真と録音も削除されます。</string>
+    <string name="post_delete_message">写真と録音も削除されます。この操作は元に戻せません。</string>
     <string name="post_delete">削除</string>
     <string name="post_deleted">出品を削除しました。</string>
     <string name="market_close">閉じる</string>
@@ -262,13 +264,10 @@
     <string name="api_audio_play">声を聞く</string>
     <string name="api_audio_stop">止める</string>
     <string name="api_audio_failed">音声を再生できませんでした。</string>
-    <string name="api_label_emotion">気持ち</string>
     <string name="api_label_year">記録年</string>
     <string name="api_recorded_year">%1$d年</string>
     <string name="api_question_year">いつの記憶ですか。</string>
-    <string name="api_question_emotion">どんな気持ちでしたか。</string>
     <string name="api_answer_year">記録によると、%1$d年の記憶です。</string>
-    <string name="api_answer_emotion">『%1$s』という記述があります。</string>
     <string name="post_photo_required_help">記憶の写真を1枚選んでください。</string>
     <string name="post_audio">声・音</string>
     <string name="post_record">録音する</string>
@@ -283,7 +282,7 @@
     <string name="post_recorded_year">記録した年</string>
     <string name="post_year_invalid">%1$d〜%2$dの西暦4桁で入力してください。</string>
     <string name="post_visibility">公開範囲</string>
-    <string name="post_public">公開</string>
+    <string name="post_public">販売中</string>
     <string name="post_private">非公開</string>
     <string name="post_public_help">公開すると、ほかの人もこの記憶を見られます。</string>
     <string name="post_sending">出品しています…</string>

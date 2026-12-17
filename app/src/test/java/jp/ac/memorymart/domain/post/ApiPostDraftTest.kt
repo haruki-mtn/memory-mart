@@ -2,6 +2,7 @@ package jp.ac.memorymart.domain.post
 
 import java.io.File
 import jp.ac.memorymart.domain.model.MemoryPhoto
+import jp.ac.memorymart.domain.model.TagOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -12,6 +13,19 @@ class ApiPostDraftTest {
         photo = MemoryPhoto("", "", File("photo.jpg")),
         audio = File("audio.m4a"),
     )
+
+    @Test
+    fun keepsSelectedTagsIndependentOfVisibilityAndPrice() {
+        val tagged = draft.copy(
+            contentTag = TagOption("c01", "日常"), emotionTag = TagOption("e01", "嬉しい"),
+            visibility = PostVisibility.PRIVATE, price = "500",
+        )
+        val submission = requireNotNull(PostDraftValidator.submission(tagged))
+        assertEquals("c01", submission.contentTag?.id)
+        assertEquals("e01", submission.emotionTag?.id)
+        assertEquals(PostVisibility.PRIVATE, submission.visibility)
+        assertEquals(500, submission.price)
+    }
 
     @Test
     fun emptyContentAndDefaultPriceAreAccepted() {

@@ -78,9 +78,7 @@ object AppGraph {
                 context.getString(R.string.api_post_someone),
                 context.getString(R.string.market_comment_me),
                 context.getString(R.string.api_question_year),
-                context.getString(R.string.api_question_emotion),
                 context.getString(R.string.api_answer_year),
-                context.getString(R.string.api_answer_emotion),
             ),
         )
         if (auth is FirebaseAuthRepository) {

@@ -1,6 +1,7 @@
 package jp.ac.memorymart.ui.home
 
 import jp.ac.memorymart.domain.model.price
+import jp.ac.memorymart.domain.model.tagLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -112,6 +113,10 @@ internal fun MarketPostCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        if (post.memory.tags.isNotEmpty()) {
+            Text(post.tagLabel, style = MaterialTheme.typography.labelSmall,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         Row(
             modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),

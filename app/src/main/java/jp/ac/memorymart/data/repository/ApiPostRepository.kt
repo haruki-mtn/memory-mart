@@ -8,6 +8,8 @@ import jp.ac.memorymart.data.api.MemoryLinks
 import jp.ac.memorymart.domain.model.MarketPost
 import jp.ac.memorymart.domain.model.Seller
 import java.time.Instant
+import jp.ac.memorymart.domain.model.TagOptions
+import jp.ac.memorymart.domain.model.TagFilter
 import jp.ac.memorymart.data.mapper.ApiPostLabels
 import jp.ac.memorymart.domain.post.PostSubmission
 import jp.ac.memorymart.data.mapper.toMarketPost
@@ -32,13 +34,17 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal class PostReadException(val status: PostLoadStatus) : Exception()
 
-internal interface CloudPosts {
+internal interface TagSource {
+    suspend fun tags(): TagOptions
+}
+
+internal interface CloudPosts : TagSource {
     fun start()
-    suspend fun search(query: String): List<MarketPost>
+    suspend fun search(query: String, filter: TagFilter): List<MarketPost>
     suspend fun links(post: MarketPost, previous: MemoryLinks? = null): MemoryLinks
 }
 
-internal interface PostWriter {
+internal interface PostWriter : TagSource {
     fun begin(ownerId: String): PostWriteSession
 }
 
@@ -157,10 +163,24 @@ internal class ApiPostRepository(
         }
     }
 
-    override suspend fun search(query: String): List<MarketPost> {
+    override suspend fun tags(): TagOptions {
         val session = activeRevision
         checkSession(session)
-        val request = sessionScope.async { read { MemoryApi.searchMemories(query) } }
+        val options = read {
+            kotlinx.coroutines.coroutineScope {
+                val contents = async { MemoryApi.contents() }
+                val emotions = MemoryApi.emotions()
+                TagOptions(contents.await(), emotions)
+            }
+        }
+        checkSession(session)
+        return options
+    }
+
+    override suspend fun search(query: String, filter: TagFilter): List<MarketPost> {
+        val session = activeRevision
+        checkSession(session)
+        val request = sessionScope.async { read { MemoryApi.searchMemories(query, filter) } }
         val items = try {
             request.await()
         } finally {
@@ -223,7 +243,8 @@ internal class ApiPostRepository(
         return object : PostWriteSession {
             override suspend fun create(post: PostSubmission): String {
                 checkSession(session)
-                val id = writer.create(post.title, post.content, post.price, post.emotion, post.year, post.visibility.apiValue)
+                val id = writer.create(post.title, post.content, post.price, post.year,
+                    post.visibility.apiValue, post.contentTag?.id, post.emotionTag?.id)
                 if (session == activeRevision && session == revision.value) incomplete.add(id)
                 return id
             }
@@ -234,8 +255,10 @@ internal class ApiPostRepository(
                 checkSession(session)
                 incomplete.remove(id)
                 verified[id] = ApiMemory(
+                    contentId = post.contentTag?.id, contentName = post.contentTag?.name,
+                    emotionId = post.emotionTag?.id, emotionName = post.emotionTag?.name,
                     memoryId = id, title = post.title, content = post.content, price = post.price,
-                    userId = currentUserId(), emotionContext = post.emotion, recordedYear = post.year,
+                    userId = currentUserId(), recordedYear = post.year,
                     visibility = post.visibility.apiValue, hasPhoto = true, hasAudio = true, isMine = true,
                     createdAt = Instant.now().toString(),
                 )
@@ -286,8 +309,6 @@ internal class ApiPostRepository(
             return DeleteResult.Deleted
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (error: MemoryApiException) {
-            return if (error.statusCode == 409) DeleteResult.LinkedToProduct else DeleteResult.Failed
         } catch (_: Exception) {
             return DeleteResult.Failed
         } finally {

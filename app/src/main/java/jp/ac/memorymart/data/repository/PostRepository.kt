@@ -23,7 +23,7 @@ data class PostFeed(
 )
 
 enum class PostLoadStatus { Loading, Ready, Failed, Unauthorized, Unconfigured }
-enum class DeleteResult { Deleted, LinkedToProduct, Failed }
+enum class DeleteResult { Deleted, Failed }
 
 interface PostRepository {
     val currentSeller: Seller

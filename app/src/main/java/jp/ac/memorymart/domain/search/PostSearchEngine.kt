@@ -52,7 +52,7 @@ internal class PostSearchEngine {
         yield(memory.title)
         if (!post.isSoldOut) {
             yield(memory.summary)
-            yield(post.remote?.emotionContext ?: memory.containsNote)
+            yield(memory.containsNote)
         }
     }
 

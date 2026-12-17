@@ -72,14 +72,13 @@ internal fun RemotePostDetail(
                 Text(post.memory.title, style = MaterialTheme.typography.headlineSmall)
             }
             Text(stringResource(R.string.price_yen, post.price), style = MaterialTheme.typography.titleLarge)
+            remote.contentName?.let { RemoteDetailField(stringResource(R.string.tag_content), it) }
+            remote.emotionName?.let { RemoteDetailField(stringResource(R.string.tag_emotion), it) }
             Text(post.seller.displayName, style = MaterialTheme.typography.bodyMedium)
             if (post.postedAtMillis != Long.MIN_VALUE) {
                 Text(ageLabel(TimeAgoFormatter.format(post.postedAtMillis, now)), style = MaterialTheme.typography.labelMedium)
             }
             if (post.memory.summary.isNotBlank()) Text(post.memory.summary, style = MaterialTheme.typography.bodyLarge)
-            if (remote.emotionContext.isNotBlank()) {
-                RemoteDetailField(stringResource(R.string.api_label_emotion), remote.emotionContext)
-            }
             remote.recordedYear?.let {
                 RemoteDetailField(stringResource(R.string.api_label_year), stringResource(R.string.api_recorded_year, it))
             }

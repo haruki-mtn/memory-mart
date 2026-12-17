@@ -3,6 +3,7 @@ package jp.ac.memorymart.ui.search
 import androidx.compose.foundation.ScrollState
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +25,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,10 +58,12 @@ internal fun SearchField(
 ) {
     val colors = MaterialTheme.colorScheme
     val placeholder = stringResource(R.string.market_search_placeholder)
+    var focused by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = MarketStyle.horizontalPadding, vertical = 8.dp)
             .background(colors.surfaceVariant, CircleShape)
+            .border(1.dp, if (focused) colors.secondary else colors.outline, CircleShape)
             .heightIn(min = MarketStyle.minTouchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -74,12 +82,12 @@ internal fun SearchField(
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f).then(inputModifier)
+            modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.then(inputModifier)
                 .heightIn(min = MarketStyle.minTouchTarget)
                 .padding(end = if (query.isEmpty()) 16.dp else 0.dp)
                 .semantics { contentDescription = placeholder },
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-            cursorBrush = SolidColor(colors.onSurface),
+            cursorBrush = SolidColor(colors.secondary),
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSubmit() }),

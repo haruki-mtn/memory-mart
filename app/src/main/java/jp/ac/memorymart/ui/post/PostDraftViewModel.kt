@@ -10,6 +10,8 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import jp.ac.memorymart.ui.components.TagLoader
+import jp.ac.memorymart.domain.model.TagOption
 import java.io.File
 import jp.ac.memorymart.R
 import jp.ac.memorymart.domain.model.MemoryPhoto
@@ -85,6 +87,22 @@ internal class PostDraftViewModel(
 
     fun edit(field: PostField, value: String) = editDraft { it.edit(field, value) }
     fun editYear(value: String) = editDraft { it.editYear(value) }
+    val tagLoader = TagLoader(writer, viewModelScope) { options ->
+        // A restored draft may refer to a renamed or removed tag.
+        editDraft { draft ->
+            draft.copy(
+                contentTag = options.contents.firstOrNull { it.id == draft.contentTag?.id },
+                emotionTag = options.emotions.firstOrNull { it.id == draft.emotionTag?.id },
+            )
+        }
+    }
+    fun toggleContent(tag: TagOption) = editDraft { draft ->
+        draft.copy(contentTag = tag.takeUnless { it.id == draft.contentTag?.id })
+    }
+    fun toggleEmotion(tag: TagOption) = editDraft { draft ->
+        draft.copy(emotionTag = tag.takeUnless { it.id == draft.emotionTag?.id })
+    }
+
     fun editPrice(value: String) = editDraft { it.copy(price = value) }
     fun setVisibility(visibility: PostVisibility) = editDraft { it.copy(visibility = visibility) }
 
@@ -99,6 +117,10 @@ internal class PostDraftViewModel(
                 for ((field, value) in updated.fields) putString(field.name, value)
                 putString("year", updated.year)
                 putString("price", updated.price)
+                putString("contentId", updated.contentTag?.id)
+                putString("contentName", updated.contentTag?.name)
+                putString("emotionId", updated.emotionTag?.id)
+                putString("emotionName", updated.emotionTag?.name)
                 putString("visibility", updated.visibility.name)
                 putString("photo", updated.photo?.localFile?.name)
                 putString("audio", updated.audio?.name)
@@ -113,6 +135,8 @@ internal class PostDraftViewModel(
             fields = PostField.entries.associateWith { stored.getString(it.name).orEmpty() },
             year = stored.getString("year").orEmpty(),
             price = stored.getString("price").orEmpty(),
+            contentTag = stored.getString("contentId")?.let { TagOption(it, stored.getString("contentName").orEmpty()) },
+            emotionTag = stored.getString("emotionId")?.let { TagOption(it, stored.getString("emotionName").orEmpty()) },
             visibility = PostVisibility.entries.firstOrNull { it.name == stored.getString("visibility") }
                 ?: PostVisibility.PUBLIC,
             photo = stored.getString("photo")?.let {

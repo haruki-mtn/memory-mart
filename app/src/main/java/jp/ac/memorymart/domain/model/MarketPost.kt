@@ -26,12 +26,26 @@ data class RemotePostInfo(
     val userId: String?,
     val price: Int,
     val recordedYear: Int?,
-    val emotionContext: String,
     val hasPhoto: Boolean,
     val hasAudio: Boolean,
     val sessionRevision: Long,
     val isMine: Boolean = false,
     val isPrivate: Boolean = false,
+    val productId: String? = null,
+    val contentId: String? = null,
+    val emotionId: String? = null,
+    val contentName: String? = null,
+    val emotionName: String? = null,
 )
 
+internal data class TagOption(val id: String, val name: String)
+internal data class TagOptions(val contents: List<TagOption>, val emotions: List<TagOption>)
+internal data class TagFilter(
+    val contents: Set<String> = emptySet(),
+    val emotions: Set<String> = emptySet(),
+) {
+    val isEmpty get() = contents.isEmpty() && emotions.isEmpty()
+}
+
+val MarketPost.tagLabel get() = memory.tags.joinToString(" · ")
 val MarketPost.price: Int get() = remote?.price ?: 0

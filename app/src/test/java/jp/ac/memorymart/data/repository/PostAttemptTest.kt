@@ -119,7 +119,6 @@ class PostAttemptTest {
         price = 500,
         title = "冬の日",
         content = "静かな夜",
-        emotion = "",
         year = null,
         visibility = PostVisibility.PUBLIC,
         photo = File("photo.jpg"),
